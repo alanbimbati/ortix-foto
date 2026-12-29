@@ -14,8 +14,7 @@ import 'package:aves/model/grouping/convert.dart';
 import 'package:aves/model/highlight.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/vaults/details.dart';
-import 'package:aves/model/vaults/vaults.dart';
+import 'package:aves/ortix/conferme.dart';
 import 'package:aves/services/common/image_op_events.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/services/media/enums.dart';
@@ -29,7 +28,6 @@ import 'package:aves/widgets/common/providers/filter_group_provider.dart';
 import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
 import 'package:aves/widgets/dialogs/aves_dialog.dart';
 import 'package:aves/widgets/dialogs/filter_editors/create_stored_album_dialog.dart';
-import 'package:aves/widgets/dialogs/filter_editors/edit_vault_dialog.dart';
 import 'package:aves/widgets/dialogs/filter_editors/rename_dynamic_album_dialog.dart';
 import 'package:aves/widgets/dialogs/filter_editors/rename_group_dialog.dart';
 import 'package:aves/widgets/dialogs/filter_editors/rename_stored_album_dialog.dart';
@@ -92,16 +90,13 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
     required bool isSelecting,
     required Set<AlbumBaseFilter> selectedFilters,
   }) {
-    final selectedSingleItem = selectedFilters.length == 1;
     final isMain = appMode == .main;
     final useTvLayout = settings.useTvLayout;
-    bool isVault(CollectionFilter filter) => filter is StoredAlbumFilter && filter.isVault;
 
     switch (action) {
       case .createGroup:
         return true;
       case .createAlbum:
-      case .createVault:
         return !settings.isReadOnly && appMode.canCreateFilter && !isSelecting;
       case .group:
         return isMain && isSelecting && !useTvLayout;
@@ -111,10 +106,6 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
         return isMain && isSelecting && !settings.isReadOnly && selectedFilters.isNotEmpty && selectedFilters.every((v) => v is DynamicAlbumFilter);
       case .rename:
         return isMain && isSelecting && !settings.isReadOnly;
-      case .configureVault:
-        return isMain && selectedSingleItem && isVault(selectedFilters.first);
-      case .lockVault:
-        return isMain && selectedFilters.any(isVault);
       default:
         return super.isVisible(
           action,
@@ -140,10 +131,6 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
         final filter = selectedFilters.first;
         if (filter is StoredAlbumFilter) return filter.canRename;
         return true;
-      case .lockVault:
-        return selectedFilters.whereType<StoredAlbumFilter>().map((v) => v.album).any((v) => vaults.isVault(v) && !vaults.isLocked(v));
-      case .configureVault:
-        return true;
       default:
         return super.canApply(
           action,
@@ -160,9 +147,7 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
     switch (action) {
       // general
       case .createAlbum:
-        _createStoredAlbum(context, locked: false);
-      case .createVault:
-        _createStoredAlbum(context, locked: true);
+        _createStoredAlbum(context);
       // single/multiple filters
       case .delete:
         _deleteStoredAlbums(context);
@@ -170,14 +155,9 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
         _removeDynamicAlbum(context);
       case .group:
         _group(context);
-      case .lockVault:
-        lockFilters(_getSelectedStoredAlbumFilters(context));
-        browse(context);
       // single filter
       case .rename:
         _rename(context);
-      case .configureVault:
-        _configureVault(context);
       default:
         break;
     }
@@ -192,7 +172,7 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
     return getSelectedFilters(context).whereType<DynamicAlbumFilter>().toSet();
   }
 
-  void _createStoredAlbum(BuildContext context, {required bool locked}) async {
+  void _createStoredAlbum(BuildContext context) async {
     final l10n = context.l10n;
     final source = context.read<CollectionSource>();
 
@@ -200,37 +180,15 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
     // local context may be deactivated when action is triggered after navigation
     final navigator = Navigator.maybeOf(context);
 
-    late final String? directory;
-    if (locked) {
-      if (!await showSkippableConfirmationDialog(
-        context: context,
-        type: ConfirmationDialog.createVault,
-        message: l10n.newVaultWarningDialogMessage,
-        confirmationButtonLabel: l10n.continueButtonLabel,
-      )) {
-        return;
-      }
+    final directory = await showAvesDialog<String>(
+      context: context,
+      builder: (context) => const CreateStoredAlbumDialog(),
+      routeSettings: const RouteSettings(name: CreateStoredAlbumDialog.routeName),
+    );
+    if (directory == null) return;
 
-      final details = await showAvesDialog<VaultDetails>(
-        context: context,
-        builder: (context) => const EditVaultDialog(),
-        routeSettings: const RouteSettings(name: CreateStoredAlbumDialog.routeName),
-      );
-      if (details == null) return;
-
-      await vaults.create(details);
-      directory = details.path;
-    } else {
-      directory = await showAvesDialog<String>(
-        context: context,
-        builder: (context) => const CreateStoredAlbumDialog(),
-        routeSettings: const RouteSettings(name: CreateStoredAlbumDialog.routeName),
-      );
-      if (directory == null) return;
-
-      // wait for the dialog to hide
-      await Future.pause(ADurations.dialogTransitionLoose * timeDilation);
-    }
+    // wait for the dialog to hide
+    await Future.pause(ADurations.dialogTransitionLoose * timeDilation);
     final filter = StoredAlbumFilter(directory, source.getStoredAlbumDisplayName(context, directory));
 
     final albumExists = source.rawAlbums.contains(directory);
@@ -272,17 +230,10 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
 
   Future<void> _deleteStoredAlbums(BuildContext context) async {
     final filters = _getSelectedStoredAlbumFilters(context);
-    final byBinUsage = groupBy<StoredAlbumFilter, bool>(filters, (filter) {
-      final details = vaults.getVault(filter.album);
-      return details?.useBin ?? settings.enableBin;
-    });
-    await Future.forEach(
-      byBinUsage.entries,
-      (kv) => _doDelete(
-        context: context,
-        filters: kv.value.toSet(),
-        enableBin: kv.key,
-      ),
+    await _doDelete(
+      context: context,
+      filters: filters,
+      enableBin: settings.enableBin,
     );
     browse(context);
   }
@@ -292,8 +243,6 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
     required Set<StoredAlbumFilter> filters,
     required bool enableBin,
   }) async {
-    if (!await unlockFilters(context, filters)) return;
-
     final source = context.read<CollectionSource>();
     final todoEntries = source.visibleEntries.where((entry) => filters.any((f) => f.test(entry))).toSet();
     final todoAlbums = filters.map((v) => v.album).toSet();
@@ -317,8 +266,9 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
     final l10n = context.l10n;
     final todoCount = todoEntries.length;
 
-    if (!await showConfirmationDialog(
+    if (!await confermaOriginali(
       context: context,
+      syncPaths: [...todoEntries.map((entry) => entry.path), ...todoAlbums],
       message: filters.length == 1 ? l10n.deleteSingleAlbumConfirmationDialogMessage(todoCount) : l10n.deleteMultiAlbumConfirmationDialogMessage(todoCount),
       ok: l10n.deleteButtonLabel,
     )) {
@@ -332,24 +282,6 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
     if (!await checkStoragePermissionForAlbums(context, filledAlbums, entries: todoEntries)) return;
 
     await _deleteEntriesForever(context, todoEntries);
-
-    final vaultAlbumFilters = filters.where((v) => vaults.isVault(v.album)).toSet();
-    if (vaultAlbumFilters.isNotEmpty) {
-      final allEntries = source.allEntries;
-      final emptyVaultAlbums = vaultAlbumFilters.whereNot((v) => allEntries.any(v.test)).map((v) => v.album).toSet();
-
-      // ensure vaults do not contain untracked files on storage
-      if (emptyVaultAlbums.any((v) {
-        final directory = Directory(v);
-        if (!directory.existsSync()) return false;
-        return directory.listSync().isNotEmpty;
-      })) {
-        showFeedback(context, FeedbackType.warn, context.l10n.genericFailureFeedback);
-        return;
-      }
-
-      await vaults.remove(emptyVaultAlbums);
-    }
   }
 
   Future<void> _deleteEntriesForever(BuildContext context, Set<AvesEntry> todoEntries) async {
@@ -445,14 +377,10 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
 
     final filter = filters.first;
     if (filter is StoredAlbumFilter) {
-      if (!await unlockFilter(context, filter)) return;
-
       final album = filter.album;
-      if (!vaults.isVault(album)) {
-        final dir = androidFileUtils.relativeDirectoryFromPath(album);
-        // do not allow renaming volume root
-        if (dir == null || dir.relativeDir.isEmpty) return;
-      }
+      final dir = androidFileUtils.relativeDirectoryFromPath(album);
+      // do not allow renaming volume root
+      if (dir == null || dir.relativeDir.isEmpty) return;
 
       final newName = await showAvesDialog<String>(
         context: context,
@@ -551,44 +479,5 @@ class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>>
         await storageService.deleteEmptyRegularDirectories({album});
       },
     );
-  }
-
-  Future<void> _configureVault(BuildContext context) async {
-    final filters = getSelectedFilters(context);
-    if (filters.isEmpty) return;
-
-    final filter = filters.first;
-    if (filter is! StoredAlbumFilter) return;
-
-    if (!await unlockFilter(context, filter)) return;
-
-    final oldDetails = vaults.getVault(filter.album);
-    if (oldDetails == null) return;
-
-    final newDetails = await showAvesDialog<VaultDetails>(
-      context: context,
-      builder: (context) => EditVaultDialog(initialDetails: oldDetails),
-      routeSettings: const RouteSettings(name: EditVaultDialog.routeName),
-    );
-    if (newDetails == null || oldDetails == newDetails) return;
-
-    if (oldDetails.useBin && !newDetails.useBin) {
-      final filter = StoredAlbumFilter(oldDetails.path, null);
-      final source = context.read<CollectionSource>();
-      await _deleteEntriesForever(context, source.trashedEntries.where(filter.test).toSet());
-    }
-
-    final oldName = oldDetails.name;
-    final newName = newDetails.name;
-    if (oldName != newName) {
-      await vaults.update(newDetails.copyWith(name: oldName));
-      // wipe the old pass, if any, so that it does not overwrite the new pass
-      // when renaming the vault afterwards
-      await securityService.writeValue(oldDetails.passKey, null);
-      await _doRenameStoredAlbum(context, filter, newName);
-    } else {
-      await vaults.update(newDetails);
-      browse(context);
-    }
   }
 }

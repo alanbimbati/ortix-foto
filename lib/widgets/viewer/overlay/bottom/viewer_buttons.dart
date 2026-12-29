@@ -294,10 +294,6 @@ class _ViewerButtonRowContentState extends State<ViewerButtonRowContent> {
                                   ...videoActions.map((action) => _buildPopupMenuItem(context, action, videoController)),
                                 ],
                               ),
-                            if (isVisible(EntryAction.debug)) ...[
-                              const PopupMenuDivider(),
-                              _buildPopupMenuItem(context, EntryAction.debug, videoController),
-                            ],
                           ];
                         },
                         onOpened: () => PopupMenuOpenedNotification().dispatch(context),
@@ -343,12 +339,8 @@ class _ViewerButtonRowContentState extends State<ViewerButtonRowContent> {
   PopupMenuItem<EntryAction> _buildPopupMenuItem(BuildContext context, EntryAction action, AvesVideoController? videoController) {
     var enabled = actionDelegate.canApply(action);
     switch (action) {
-      case .videoCaptureFrame:
-        enabled &= videoController?.canCaptureFrameNotifier.value ?? false;
       case .videoToggleMute:
         enabled &= videoController?.canMuteNotifier.value ?? false;
-      case .videoSelectTracks:
-        enabled &= videoController?.canSelectTrackNotifier.value ?? false;
       case .videoSetSpeed:
         enabled &= videoController?.canSetSpeedNotifier.value ?? false;
       default:
@@ -494,10 +486,6 @@ class _ViewerButtonRowContentState extends State<ViewerButtonRowContent> {
           focusNode: focusNode,
           onPressed: onPressed,
         );
-      case .videoCaptureFrame:
-        return _buildFromListenable(videoController?.canCaptureFrameNotifier);
-      case .videoSelectTracks:
-        return _buildFromListenable(videoController?.canSelectTrackNotifier);
       case .videoSetSpeed:
         return _buildFromListenable(videoController?.canSetSpeedNotifier);
       case .editRating:

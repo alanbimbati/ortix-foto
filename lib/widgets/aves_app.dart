@@ -1,12 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
-import 'package:aves/app_flavor.dart';
 import 'package:aves/app_mode.dart';
-import 'package:aves/geo/uri.dart';
 import 'package:aves/l10n/l10n.dart';
-import 'package:aves/model/app/intent.dart';
 import 'package:aves/model/app_inventory.dart';
 import 'package:aves/model/device.dart';
 import 'package:aves/model/filters/recent.dart';
@@ -18,8 +14,6 @@ import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/model/source/media_store_source.dart';
-import 'package:aves/model/vaults/vaults.dart';
-import 'package:aves/ref/locale/usage.dart';
 import 'package:aves/ref/mime_types.dart';
 import 'package:aves/services/accessibility_service.dart';
 import 'package:aves/services/common/services.dart';
@@ -27,7 +21,6 @@ import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/theme/text.dart';
 import 'package:aves/theme/themes.dart';
-import 'package:aves/utils/android_file_utils.dart';
 import 'package:aves/widgets/about/app_ref.dart';
 import 'package:aves/widgets/collection/collection_grid.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
@@ -42,7 +35,6 @@ import 'package:aves/widgets/common/providers/durations_provider.dart';
 import 'package:aves/widgets/common/providers/highlight_info_provider.dart';
 import 'package:aves/widgets/common/providers/media_query_data_provider.dart';
 import 'package:aves/widgets/common/providers/viewer_entry_provider.dart';
-import 'package:aves/widgets/dialogs/entry_editors/edit_location_dialog.dart';
 import 'package:aves/widgets/home/home_page.dart';
 import 'package:aves/widgets/navigation/nav_item_state.dart';
 import 'package:aves/widgets/navigation/tv_page_transitions.dart';
@@ -50,7 +42,6 @@ import 'package:aves/widgets/navigation/tv_rail.dart';
 import 'package:aves/widgets/settings/app_export/items.dart';
 import 'package:aves/widgets/settings/language/locales.dart';
 import 'package:aves/widgets/settings/settings_action_delegate.dart';
-import 'package:aves/widgets/welcome_page.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:aves_utils/aves_utils.dart';
 import 'package:collection/collection.dart';
@@ -58,9 +49,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:event_bus/event_bus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations_plus/flutter_localizations_plus.dart';
 import 'package:intl/intl.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:overlay_support/overlay_support.dart';
 import 'package:provider/provider.dart';
@@ -69,27 +58,9 @@ import 'package:url_launcher/url_launcher.dart' as ul;
 
 class const AvesApp({
   super.key,
-  required final AppFlavor flavor,
   final Map<String, Object?>? debugIntentData,
 }) extends StatefulWidget {
-  // temporary exclude locales not ready yet for prime time
-  // `ckb`: add `flutter_ckb_localization` and necessary app localization delegates when ready
-  static final _unsupportedLocales = {
-    'az', // Azerbaijani
-    'bn', // Bengali
-    'ckb', // Kurdish (Sorani, Central)
-    'he', // Hebrew
-    'hi', // Hindi
-    'hr', // Croatian
-    'ml', // Malayalam
-    'my', // Burmese
-    'ne', // Nepali
-    'or', // Odia
-    'sat', // Santali
-    'sl', // Slovenian
-    'sr', // Serbian
-  }.map(Locale.new).toSet();
-  static final List<Locale> supportedLocales = AppLocalizations.supportedLocales.where((v) => !_unsupportedLocales.contains(v)).toList();
+  static const List<Locale> supportedLocales = AppLocalizations.supportedLocales;
   static final ValueNotifier<bool> canGestureToOtherAppsNotifier = ValueNotifier(false);
   static final ValueNotifier<bool> isInPictureInPictureModeNotifier = ValueNotifier(false);
   static final ValueNotifier<EdgeInsets> cutoutInsetsNotifier = ValueNotifier(EdgeInsets.zero);
@@ -192,7 +163,6 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
   ];
   final EventChannel _mediaStoreChangeChannel = const OptionalEventChannel('deckers.thibault/aves/media_store_change');
   final EventChannel _newIntentChannel = const OptionalEventChannel('deckers.thibault/aves/new_intent_stream');
-  final EventChannel _analysisCompletionChannel = const OptionalEventChannel('deckers.thibault/aves/analysis_events');
   final EventChannel _platformMessageChannel = const OptionalEventChannel('deckers.thibault/aves/platform_messages');
 
   static final GlobalKey<NavigatorState> navigatorKey = GlobalKey(debugLabel: 'app-navigator');
@@ -213,7 +183,6 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
     _appSetup = _setup();
     _subscriptions.add(_mediaStoreChangeChannel.receiveBroadcastStream().cast<String?>().listen(_mediaStoreSource.onStoreChanged));
     _subscriptions.add(_newIntentChannel.receiveBroadcastStream().cast<Map?>().listen(_onNewIntent));
-    _subscriptions.add(_analysisCompletionChannel.receiveBroadcastStream().listen((_) => _onAnalysisCompletion()));
     _subscriptions.add(_platformMessageChannel.receiveBroadcastStream().cast<Map>().listen(_onPlatformMessage));
     _appModeNotifier.addListener(_onAppModeChanged);
 
@@ -245,7 +214,6 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
     // so it can be used during navigation transitions
     return MultiProvider(
       providers: [
-        Provider<AppFlavor>.value(value: widget.flavor),
         ChangeNotifierProvider<Settings>.value(value: settings),
         ListenableProvider<ValueNotifier<AppMode>>.value(value: _appModeNotifier),
         Provider<CollectionSource>.value(value: _mediaStoreSource),
@@ -339,10 +307,6 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
                                 themeMode: themeBrightness.appThemeMode,
                                 locale: settingsLocale,
                                 localizationsDelegates: const [
-                                  // order matters for resolution of sublocales (e.g. `en_Shaw` before `en`)
-                                  ...LocalizationsEnShaw.delegates,
-                                  ...LocalizationsKmr.delegates,
-                                  ...LocalizationsNn.delegates,
                                   ...AppLocalizations.localizationsDelegates,
                                   ...GlobalMaterialLocalizations.delegates,
                                 ],
@@ -395,7 +359,6 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
         }
       case .resumed:
         _resumeTime = DateTime.now();
-        availability.onResume();
         RecentlyAddedFilter.updateNow();
         _mediaStoreSource.checkForChanges();
       default:
@@ -417,18 +380,15 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
       countrifiedLocale = WidgetsBinding.instance.platformDispatcher.locales.firstWhereOrNull((v) => v.languageCode == languageSubtag);
     }
 
-    final countrySubtag = countrifiedLocale?.countryCode;
-
     // `intl` setup here, for date formatters
-    // `intl4x` setup is done when building the locale, in the `Settings` getter
-    final useNativeDigits = !settings.forceWesternArabicNumerals && LocaleUsage.shouldUseNativeDigits(languageSubtag, countrySubtag);
+    final useNativeDigits = !settings.forceWesternArabicNumerals;
     DateFormat.useNativeDigitsByDefaultFor(resolvedLocale.toLanguageTag(), useNativeDigits);
     if (countrifiedLocale != null) {
       DateFormat.useNativeDigitsByDefaultFor(countrifiedLocale.toLanguageTag(), useNativeDigits);
     }
   }
 
-  static Widget getFirstPage({Map<String, Object?>? intentData}) => settings.hasAcceptedTerms ? HomePage(intentData: intentData) : const WelcomePage();
+  static Widget getFirstPage({Map<String, Object?>? intentData}) => HomePage(intentData: intentData);
 
   Size? _getScreenSize(BuildContext context) {
     final view = View.of(context);
@@ -461,16 +421,19 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
     final stopwatch = Stopwatch()..start();
 
     await device.init();
-    await mobileServices.init();
     await settings.init(monitorPlatformSettings: true, shouldSanitize: true);
     settings.isRotationLocked = await windowService.isRotationLocked();
     settings.longPressTimeoutMillis = await AccessibilityService.getLongPressTimeout();
     settings.areAnimationsRemoved = await AccessibilityService.areAnimationsRemoved();
     _pageRoutingInfo.setNavigationItems(settings.bottomNavigationActions);
+    if (!settings.hasAcceptedTerms) {
+      // first launch: nothing to configure, defaults depend on the device
+      await settings.setContextualDefaults();
+      settings.hasAcceptedTerms = true;
+    }
     _monitorSettings();
     videoControllerFactory.init();
     videoMetadataFetcher.init();
-    videoThumbnailFetcher.init();
 
     unawaited(deviceService.setLocaleConfig(AvesApp.supportedLocales));
     unawaited(storageService.deleteTempDirectory());
@@ -553,7 +516,6 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
           : kDebugMode
           ? 'debug'
           : 'unknown',
-      'has_mobile_services': mobileServices.isServiceAvailable,
       'is_television': device.isTelevision,
       'locales': WidgetsBinding.instance.platformDispatcher.locales.join(', '),
       'time_zone': '${now.timeZoneName} (${now.timeZoneOffset})',
@@ -604,33 +566,12 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
       }
     }
 
-    if (intentData != null) {
-      final intentAction = intentData[IntentDataKeys.action] as String?;
-      if (intentAction == IntentActions.viewGeo) {
-        final locationZoom = parseGeoUri(intentData[IntentDataKeys.uri] as String?);
-        if (locationZoom != null && getCurrentRouteName() == EditEntryLocationDialog.routeName) {
-          // do not push a new route but pass the provided location to the dialog
-          final location = locationZoom.$1;
-          debugPrint('Use received location $location for input');
-          _intentEventBus.fire(LocationReceivedEvent(location));
-          return;
-        }
-      }
-    }
-
     navigatorKey.currentState!.pushReplacement(
       DirectMaterialPageRoute(
         settings: const RouteSettings(name: HomePage.routeName),
         builder: (_) => getFirstPage(intentData: intentData?.cast<String, Object?>()),
       ),
     );
-  }
-
-  Future<void> _onAnalysisCompletion() async {
-    debugPrint('Analysis completed');
-    await _mediaStoreSource.loadCatalogMetadata();
-    await _mediaStoreSource.loadAddresses();
-    _mediaStoreSource.updateDerivedFilters();
   }
 
   void _onPlatformMessage(Map fields) {
@@ -650,9 +591,6 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
     final appMode = _appModeNotifier.value;
     debugPrint('App mode set to $appMode');
     switch (appMode) {
-      case .screenSaver:
-        // we cannot modify brightness without access to the activity
-        _screenBrightness = null;
       default:
         _screenBrightness = ScreenBrightness();
     }
@@ -682,12 +620,6 @@ class AvesScrollBehavior extends MaterialScrollBehavior {
 }
 
 typedef TvMediaQueryModifier = MediaQueryData Function(MediaQueryData);
-
-class LocationReceivedEvent {
-  final LatLng location;
-
-  const new(this.location);
-}
 
 class AvesAppContentDecorator extends StatefulWidget {
   final bool initialized;
@@ -848,23 +780,9 @@ class _AvesAppContentDecoratorState extends State<AvesAppContentDecorator> with 
     final appMode = context.read<ValueNotifier<AppMode>>().value;
     if (appMode == .main) {
       if (source.isReady) {
-        unawaited(_checkExpiredTrash());
         unawaited(_checkSettingsExport());
-        unawaited(_checkUntrackedVaults());
         source.stateNotifier.removeListener(_onSourceStateChanged);
       }
-    }
-  }
-
-  Future<void> _checkExpiredTrash() async {
-    try {
-      final deletedUris = await source.deleteExpiredTrash();
-      if (deletedUris.isNotEmpty) {
-        debugPrint('evicted ${deletedUris.length} expired items from the trash');
-        await source.removeEntries(deletedUris, includeTrash: true);
-      }
-    } catch (error) {
-      debugPrint('failed to evict expired trash error=$error');
     }
   }
 
@@ -884,7 +802,7 @@ class _AvesAppContentDecoratorState extends State<AvesAppContentDecorator> with 
         : '';
     final success = await storageService.createFile(
       dirPath: dirPath,
-      basename: 'aves$suffix-settings-auto',
+      basename: 'ortix-foto$suffix-settings-auto',
       mimeType: mimeType,
       bytes: content,
       reportErrors: false,
@@ -906,32 +824,6 @@ class _AvesAppContentDecoratorState extends State<AvesAppContentDecorator> with 
         );
       }
     }
-  }
-
-  Future<void> _checkUntrackedVaults() async {
-    final vaultRootDir = Directory(androidFileUtils.vaultRoot);
-    if (!await vaultRootDir.exists()) return;
-
-    bool containFiles(FileSystemEntity entity) {
-      if (entity is Directory) {
-        return entity.listSync().any(containFiles);
-      }
-      return true;
-    }
-
-    final storageVaultDirs = vaultRootDir.listSync();
-    final knownVaultNames = vaults.all.map((v) => v.name).toSet();
-    storageVaultDirs.forEach((v) async {
-      final vaultName = pContext.basename(v.path);
-      if (!knownVaultNames.contains(vaultName)) {
-        if (containFiles(v)) {
-          debugPrint('found untracked vault=$vaultName');
-        } else {
-          debugPrint('delete empty untracked vault=$vaultName');
-          unawaited(v.delete(recursive: true));
-        }
-      }
-    });
   }
 
   Future<void> _applyForceTvLayout() async {

@@ -1,4 +1,5 @@
 import 'package:aves/model/settings/settings.dart';
+import 'package:aves/ortix/settings_section.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/widgets/common/extensions/media_query.dart';
 import 'package:aves/widgets/settings/accessibility/accessibility.dart';
@@ -21,6 +22,7 @@ class SettingsPage extends StatelessWidget {
   static const routeName = '/settings';
 
   static final List<SettingsSection> sections = [
+    OrtixSection(),
     NavigationSection(),
     ThumbnailsSection(),
     ViewerSection(),

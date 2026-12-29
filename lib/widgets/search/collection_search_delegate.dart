@@ -1,4 +1,5 @@
 import 'package:aves/locale/calendar/calendar_utils.dart';
+import 'package:aves/locale/aves_locale.dart';
 import 'package:aves/model/dynamic_albums.dart';
 import 'package:aves/model/filters/aspect_ratio.dart';
 import 'package:aves/model/filters/container/dynamic_album.dart';
@@ -6,7 +7,7 @@ import 'package:aves/model/filters/container/set_and.dart';
 import 'package:aves/model/filters/covered/location.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/covered/tag.dart';
-import 'package:aves/model/filters/credentials.dart';
+import 'package:aves/ortix/date_query.dart';
 import 'package:aves/model/filters/date.dart';
 import 'package:aves/model/filters/favourite.dart';
 import 'package:aves/model/filters/filters.dart';
@@ -22,13 +23,9 @@ import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/album.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/source/location/country.dart';
-import 'package:aves/model/source/location/place.dart';
 import 'package:aves/model/source/tag.dart';
-import 'package:aves/services/media/enums.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
-import 'package:aves/widgets/common/action_mixins/vault_aware.dart';
 import 'package:aves/widgets/common/basic/tv_edge_focus.dart';
 import 'package:aves/widgets/common/expandable_filter_row.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
@@ -39,7 +36,7 @@ import 'package:aves/widgets/viewer/controls/notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin, VaultAwareMixin {
+class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin {
   final CollectionSource source;
   final CollectionLens? parentCollection;
   final ValueNotifier<String?> _expandedSectionNotifier = ValueNotifier(null);
@@ -153,16 +150,12 @@ class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin, Va
                         title: context.l10n.searchRecentSectionTitle,
                         filters: history,
                       ),
-                    _buildDateFilters(context, isVisible),
+                    _buildDateFilters(context, isVisible, notHidden),
                     _buildMimeTypeFilters(context, isVisible),
                     _buildAlbumFilters(isVisible),
-                    _buildCountryFilters(isVisible),
-                    _buildStateFilters(isVisible),
-                    _buildPlaceFilters(isVisible),
                     _buildTagFilters(isVisible),
                     _buildRatingFilters(context, isVisible),
                     _buildMetadataFilters(context, isVisible),
-                    _buildCredentialsFilters(context, isVisible),
                   ],
                 );
               },
@@ -200,7 +193,7 @@ class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin, Va
           );
   }
 
-  Widget _buildDateFilters(BuildContext context, CollectionFilterPredicate containQuery) {
+  Widget _buildDateFilters(BuildContext context, CollectionFilterPredicate containQuery, CollectionFilterPredicate notHidden) {
     final calendar = settings.avesLocale.calendar;
     final calOps = calendar.ops;
 
@@ -209,12 +202,24 @@ class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin, Va
     final _monthFilters = List.generate(calOps.monthsPerYear, (i) => DateFilter(calendar, DateLevel.m, DateTime(1, i + 1)));
     final _weekdayFilters = List.generate(daysPerWeek, (i) => WeekDayFilter((i + firstDayOfWeekIndex - 1) % daysPerWeek + 1));
 
-    final filters = [
-      DateFilter.onThisDay,
-      RecentlyAddedFilter.instance,
-      ..._monthFilters,
-      ..._weekdayFilters,
-    ].where(containQuery).toList();
+    final locale = settings.avesLocale;
+    final typedFilters = calendar == ACalendar.gregorian
+        ? parseDateQuery(
+            query,
+            monthNames: List.generate(12, (i) => locale.MMMM(calendar.ops.asNative(DateTime(1, i + 1)))),
+            bothOrders: Localizations.localeOf(context).languageCode == 'en',
+          )
+        : const <DateFilter>[];
+
+    final filters = <CollectionFilter>{
+      ...typedFilters.where(notHidden),
+      ...[
+        DateFilter.onThisDay,
+        RecentlyAddedFilter.instance,
+        ..._monthFilters,
+        ..._weekdayFilters,
+      ].where(containQuery),
+    }.toList();
 
     return _buildFilterRow(
       context: context,
@@ -258,45 +263,6 @@ class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin, Va
     );
   }
 
-  Widget _buildCountryFilters(CollectionFilterPredicate containQuery) {
-    return StreamBuilder<CountriesChangedEvent>(
-      stream: source.eventBus.on<CountriesChangedEvent>(),
-      builder: (context, _) {
-        return _buildFilterRow(
-          context: context,
-          title: context.l10n.searchCountriesSectionTitle,
-          filters: source.sortedCountries.map((s) => LocationFilter(LocationLevel.country, s)).where(containQuery).toList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildStateFilters(CollectionFilterPredicate containQuery) {
-    return StreamBuilder<PlacesChangedEvent>(
-      stream: source.eventBus.on<PlacesChangedEvent>(),
-      builder: (context, _) {
-        return _buildFilterRow(
-          context: context,
-          title: context.l10n.searchStatesSectionTitle,
-          filters: source.sortedStates.map((s) => LocationFilter(LocationLevel.state, s)).where(containQuery).toList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildPlaceFilters(CollectionFilterPredicate containQuery) {
-    return StreamBuilder<PlacesChangedEvent>(
-      stream: source.eventBus.on<PlacesChangedEvent>(),
-      builder: (context, _) {
-        return _buildFilterRow(
-          context: context,
-          title: context.l10n.searchPlacesSectionTitle,
-          filters: source.sortedPlaces.map((s) => LocationFilter(LocationLevel.place, s)).where(containQuery).toList(),
-        );
-      },
-    );
-  }
-
   Widget _buildTagFilters(CollectionFilterPredicate containQuery) {
     return StreamBuilder<TagsChangedEvent>(
       stream: source.eventBus.on<TagsChangedEvent>(),
@@ -329,19 +295,10 @@ class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin, Va
       filters: [
         MissingFilter.date,
         LocationFilter.unlocated,
-        MissingFilter.fineAddress,
         TagFilter(''),
         RatingFilter(0),
         MissingFilter.title,
       ].where(containQuery).toList(),
-    );
-  }
-
-  Widget _buildCredentialsFilters(BuildContext context, CollectionFilterPredicate containQuery) {
-    return _buildFilterRow(
-      context: context,
-      title: context.l10n.searchCredentialsSectionTitle,
-      filters: C2paValidity.values.map(ContentCredentialsFilter.new).where(containQuery).toList(),
     );
   }
 
@@ -376,8 +333,6 @@ class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin, Va
     }
 
     for (final filter in newFilters) {
-      if (!await unlockFilter(context, filter)) return;
-
       if (settings.saveSearchHistory) {
         final history = settings.searchHistory
           ..remove(filter)

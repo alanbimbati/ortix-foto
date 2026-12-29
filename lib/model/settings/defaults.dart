@@ -5,11 +5,9 @@ import 'package:aves/model/filters/mime.dart';
 import 'package:aves/model/filters/recent.dart';
 import 'package:aves/model/naming_pattern.dart';
 import 'package:aves/ref/mime_types.dart';
-import 'package:aves/services/media/enums.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/explorer/page.dart';
 import 'package:aves/widgets/filter_grids/albums_page.dart';
-import 'package:aves/widgets/filter_grids/countries_page.dart';
 import 'package:aves/widgets/filter_grids/tags_page.dart';
 import 'package:aves/widgets/navigation/nav_item.dart';
 import 'package:aves_model/aves_model.dart';
@@ -17,9 +15,6 @@ import 'package:aves_model/aves_model.dart';
 class SettingsDefaults {
   // app
   static const hasAcceptedTerms = false;
-  static const canUseAnalysisService = true;
-  static const isInstalledAppAccessAllowed = false;
-  static const isErrorReportingAllowed = false;
   static const calendar = ACalendar.gregorian;
   static const tileLayout = TileLayout.grid;
   static const entryRenamingPattern = '<${DateNamingProcessor.key}, yyyyMMdd-HHmmss> <${NameNamingProcessor.key}>';
@@ -45,7 +40,6 @@ class SettingsDefaults {
   ];
   static const drawerPageBookmarks = [
     AlbumListPage.routeName,
-    CountryListPage.routeName,
     TagListPage.routeName,
     ExplorerPage.routeName,
   ];
@@ -67,7 +61,6 @@ class SettingsDefaults {
     .move,
     .delete,
   ];
-  static const thumbnailCredentialValidity = <C2paValidity>[];
   static const showThumbnailFavourite = true;
   static const showThumbnailHdr = true;
   static const thumbnailLocationIcon = ThumbnailOverlayLocationIcon.none;
@@ -123,9 +116,6 @@ class SettingsDefaults {
   // search
   static const saveSearchHistory = true;
 
-  // map
-  static const mapShowItemTracks = false;
-
   // bin
   static const enableBin = true;
 
@@ -133,21 +123,6 @@ class SettingsDefaults {
   static const showPinchGestureAlternatives = false;
   static const accessibilityAnimations = AccessibilityAnimations.system;
   static const timeToTakeAction = AccessibilityTimeout.s3;
-
-  // slideshow
-  static const slideshowRepeat = false;
-  static const slideshowShuffle = false;
-  static const slideshowFillScreen = false;
-  static const slideshowAnimatedZoomEffect = true;
-  static const slideshowTransition = ViewerTransition.fade;
-  static const slideshowVideoPlayback = SlideshowVideoPlayback.playMuted;
-  static const int slideshowInterval = 5;
-
-  // widget
-  static const widgetOutline = false;
-  static const widgetShape = WidgetShape.rrect;
-  static const widgetOpenPage = WidgetOpenPage.viewer;
-  static const widgetDisplayedItem = WidgetDisplayedItem.random;
 
   // platform settings
   static const isRotationLocked = false;

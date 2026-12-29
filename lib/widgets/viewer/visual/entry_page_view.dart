@@ -1,20 +1,19 @@
+import 'dart:ui' as ui;
+import 'dart:typed_data';
 import 'dart:async';
 
-import 'package:aves/app_mode.dart';
 import 'package:aves/model/entry/entry.dart';
+import 'package:aves/model/entry/extensions/images.dart';
 import 'package:aves/model/entry/extensions/props.dart';
-import 'package:aves/model/settings/enums/widget_outline.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/viewer/view_state.dart';
 import 'package:aves/services/common/services.dart';
-import 'package:aves/services/media/media_session_service.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/view/view.dart';
 import 'package:aves/widgets/aves_app.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/home_widget.dart';
 import 'package:aves/widgets/viewer/controls/controller.dart';
 import 'package:aves/widgets/viewer/controls/notifications.dart';
 import 'package:aves/widgets/viewer/hero.dart';
@@ -90,9 +89,6 @@ class _EntryPageViewState extends State<EntryPageView> with TickerProviderStateM
     _magnifierController = AvesMagnifierController();
     _subscriptions.add(_magnifierController.stateStream.listen(_onViewStateChanged));
     _subscriptions.add(_magnifierController.scaleBoundariesStream.listen(_onViewScaleBoundariesChanged));
-    if (entry.isVideo) {
-      _subscriptions.add(mediaSessionService.mediaCommands.listen(_onMediaCommand));
-    }
     viewerController.startAutopilotAnimation(
       vsync: this,
       onUpdate: ({required scaleLevel}) {
@@ -391,8 +387,7 @@ class _EntryPageViewState extends State<EntryPageView> with TickerProviderStateM
     MagnifierDoubleTapCallback? onDoubleTap,
     required Widget child,
   }) {
-    final isWallpaperMode = context.read<ValueNotifier<AppMode>>().value == .setWallpaper;
-    final minScale = isWallpaperMode ? const ScaleLevel(ref: ScaleReference.covered) : const ScaleLevel(ref: ScaleReference.contained);
+    const minScale = ScaleLevel(ref: ScaleReference.contained);
 
     return ValueListenableBuilder<bool>(
       valueListenable: AvesApp.canGestureToOtherAppsNotifier,
@@ -402,7 +397,6 @@ class _EntryPageViewState extends State<EntryPageView> with TickerProviderStateM
           key: Key('${entry.uri}_${entry.pageId}_${entry.dateModifiedMillis}'),
           controller: controller ?? _magnifierController,
           contentSize: displaySize ?? entry.displaySize,
-          allowOriginalScaleBeyondRange: !isWallpaperMode,
           allowDoubleTap: _allowDoubleTap,
           minScale: minScale,
           maxScale: maxScale,
@@ -428,24 +422,43 @@ class _EntryPageViewState extends State<EntryPageView> with TickerProviderStateM
 
   Future<void> _startGlobalDrag() async {
     const dragShadowSize = Size.square(128);
-    final cornerRadiusPx = await deviceService.getWidgetCornerRadiusPx();
-
-    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final brightness = Theme.of(context).brightness;
-    final outline = await WidgetOutline.systemBlackAndWhite.color(brightness);
-
-    final dragShadowBytes =
-        await HomeWidgetPainter(
-          entry: entry,
-          devicePixelRatio: devicePixelRatio,
-        ).drawWidget(
-          sizeDip: dragShadowSize,
-          cornerRadiusPx: cornerRadiusPx,
-          outline: outline,
-          shape: WidgetShape.rrect,
-        );
-
+    final sidePx = (dragShadowSize.width * MediaQuery.devicePixelRatioOf(context)).round();
+    final dragShadowBytes = await _drawDragShadow(sidePx);
     await windowService.startGlobalDrag(entry.uri, entry.bestTitle, dragShadowSize, dragShadowBytes);
+  }
+
+  // return raw RGBA bytes, as expected by the platform side
+  Future<Uint8List> _drawDragShadow(int sidePx) async {
+    final completer = Completer<ImageInfo?>();
+    final stream = entry.getThumbnail(extent: 128).resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener(
+      (image, _) {
+        if (!completer.isCompleted) completer.complete(image);
+      },
+      onError: (_, _) {
+        if (!completer.isCompleted) completer.complete(null);
+      },
+    );
+    stream.addListener(listener);
+    final info = await completer.future;
+    stream.removeListener(listener);
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final rect = Offset.zero & Size.square(sidePx.toDouble());
+    canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(sidePx / 8)));
+    if (info != null) {
+      paintImage(canvas: canvas, rect: rect, image: info.image, fit: BoxFit.cover);
+    } else {
+      canvas.drawColor(Colors.black54, BlendMode.src);
+    }
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(sidePx, sidePx);
+    picture.dispose();
+    info?.dispose();
+    final data = await image.toByteData();
+    image.dispose();
+    return data?.buffer.asUint8List() ?? Uint8List(0);
   }
 
   void _onFling(AxisDirection direction) {
@@ -493,28 +506,6 @@ class _EntryPageViewState extends State<EntryPageView> with TickerProviderStateM
     }
     final actionNotification = _handleSideSingleTap(alignment);
     return actionNotification == null;
-  }
-
-  void _onMediaCommand(MediaCommandEvent event) {
-    final videoController = context.read<VideoConductor>().getController(entry);
-    if (videoController == null) return;
-
-    switch (event.command) {
-      case .play:
-        videoController.play();
-      case .pause:
-        videoController.pause();
-      case .skipToNext:
-        ShowNextVideoNotification().dispatch(context);
-      case .skipToPrevious:
-        ShowPreviousVideoNotification().dispatch(context);
-      case .stop:
-        videoController.pause();
-      case .seek:
-        if (event is MediaSeekCommandEvent) {
-          videoController.seekTo(event.position);
-        }
-    }
   }
 
   void _onViewStateChanged(MagnifierState magnifierState) {

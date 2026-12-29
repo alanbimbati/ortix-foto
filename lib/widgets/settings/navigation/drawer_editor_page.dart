@@ -9,8 +9,6 @@ import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/search/page.dart';
 import 'package:aves/widgets/explorer/page.dart';
 import 'package:aves/widgets/filter_grids/albums_page.dart';
-import 'package:aves/widgets/filter_grids/countries_page.dart';
-import 'package:aves/widgets/filter_grids/places_page.dart';
 import 'package:aves/widgets/filter_grids/tags_page.dart';
 import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
 import 'package:aves/widgets/navigation/drawer/tile.dart';
@@ -37,8 +35,6 @@ class NavigationDrawerEditorPage extends StatefulWidget {
   ];
   static const List<String> pageOptions = [
     AlbumListPage.routeName,
-    CountryListPage.routeName,
-    PlaceListPage.routeName,
     TagListPage.routeName,
     ExplorerPage.routeName,
     SearchPage.routeName,

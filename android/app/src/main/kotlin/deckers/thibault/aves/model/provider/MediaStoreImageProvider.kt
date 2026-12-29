@@ -27,10 +27,12 @@ import deckers.thibault.aves.storage.apis.MediaStorePermissions
 import deckers.thibault.aves.utils.LogUtils
 import deckers.thibault.aves.utils.MimeTypes.isImage
 import deckers.thibault.aves.utils.MimeTypes.isVideo
+import it.ortix.foto.FiltroCartelle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
+import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.CompletableFuture
 import kotlin.coroutines.Continuation
@@ -43,6 +45,7 @@ class MediaStoreImageProvider : ImageProvider() {
         context: Context,
         knownEntries: Map<Long?, Long?>,
         directory: String?,
+        filtro: FiltroCartelle,
         handleNewEntry: NewEntryHandler,
     ) {
         Log.d(LOG_TAG, "fetching all media store items for ${knownEntries.size} known entries, directory=$directory")
@@ -75,6 +78,9 @@ class MediaStoreImageProvider : ImageProvider() {
         } else {
             handleNew = handleNewEntry
         }
+        val [sql, valori] = filtro.unisci(selection, selectionArgs)
+        selection = sql
+        selectionArgs = valori
         fetchFrom(context, isModified, handleNew, IMAGE_CONTENT_URI, IMAGE_PROJECTION, selection, selectionArgs)
         fetchFrom(context, isModified, handleNew, VIDEO_CONTENT_URI, VIDEO_PROJECTION, selection, selectionArgs)
     }
@@ -122,12 +128,13 @@ class MediaStoreImageProvider : ImageProvider() {
         }
     }
 
-    fun checkObsoleteContentIds(context: Context, knownContentIds: List<Long?>): List<Long> {
+    fun checkObsoleteContentIds(context: Context, knownContentIds: List<Long?>, filtro: FiltroCartelle): List<Long> {
         val foundContentIds = HashSet<Long>()
+        val [sql, valori] = filtro.condizione()
         fun check(context: Context, contentUri: Uri) {
             val projection = arrayOf(MediaStore.MediaColumns._ID)
             try {
-                val cursor = context.contentResolver.query(contentUri, projection, null, null, null)
+                val cursor = context.contentResolver.query(contentUri, projection, sql, valori, null)
                 if (cursor != null) {
                     val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
                     while (cursor.moveToNext()) {
@@ -144,12 +151,13 @@ class MediaStoreImageProvider : ImageProvider() {
         return knownContentIds.subtract(foundContentIds).filterNotNull().toList()
     }
 
-    fun checkObsoletePaths(context: Context, knownPathById: Map<Long?, String?>): List<Long> {
+    fun checkObsoletePaths(context: Context, knownPathById: Map<Long?, String?>, filtro: FiltroCartelle): List<Long> {
         val obsoleteIds = ArrayList<Long>()
+        val [sql, valori] = filtro.condizione()
         fun check(context: Context, contentUri: Uri) {
             val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATA)
             try {
-                val cursor = context.contentResolver.query(contentUri, projection, null, null, null)
+                val cursor = context.contentResolver.query(contentUri, projection, sql, valori, null)
                 if (cursor != null) {
                     val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
                     val pathColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
@@ -171,12 +179,14 @@ class MediaStoreImageProvider : ImageProvider() {
         return obsoleteIds
     }
 
-    fun getChangedUris(context: Context, sinceGenerationByVolume: Map<String, Long?>): List<String> {
+    fun getChangedUris(context: Context, sinceGenerationByVolume: Map<String, Long?>, filtro: FiltroCartelle): List<String> {
         val changedUris = ArrayList<String>()
         fun check(context: Context, sinceGeneration: Long?, contentUri: Uri) {
             val projection = arrayOf(MediaStore.MediaColumns._ID)
-            val selection = "${MediaStore.MediaColumns.GENERATION_MODIFIED} > ?"
-            val selectionArgs = arrayOf((sinceGeneration ?: 0L).toString())
+            val [selection, selectionArgs] = filtro.unisci(
+                "${MediaStore.MediaColumns.GENERATION_MODIFIED} > ?",
+                arrayOf((sinceGeneration ?: 0L).toString()),
+            )
             try {
                 val cursor = context.contentResolver.query(contentUri, projection, selection, selectionArgs, null)
                 if (cursor != null) {
@@ -563,6 +573,7 @@ class MediaStoreImageProvider : ImageProvider() {
             mimeType: String,
             targetDir: String,
             targetFileName: String,
+            verify: ((InputStream?) -> Unit)?,
             write: (OutputStream) -> Unit,
         ): String {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
@@ -584,10 +595,17 @@ class MediaStoreImageProvider : ImageProvider() {
             val uri = resolver.insert(rootContentUri, values)
                 ?: throw Exception("MediaStore failed to insert for an unknown reason")
 
-            resolver.openOutputStream(uri)?.use(write)
-            values.clear()
-            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-            resolver.update(uri, values, null, null)
+            try {
+                (resolver.openOutputStream(uri) ?: throw Exception("failed to open output stream for uri=$uri")).use(write)
+                verify?.invoke(resolver.openInputStream(uri))
+                values.clear()
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (ex: Exception) {
+                // niente copie a metà
+                resolver.delete(uri, null, null)
+                throw ex
+            }
 
             return File(targetDir, targetFileName).path
         }

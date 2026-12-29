@@ -15,10 +15,14 @@ import 'package:aves/model/multipage.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
+import 'package:aves/ortix/conferme.dart';
+import 'package:aves/ortix/spostamenti.dart';
+import 'package:aves/ortix/testi.dart';
 import 'package:aves/ref/mime_types.dart';
 import 'package:aves/services/common/image_op_events.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/services/media/enums.dart';
+import 'package:aves/services/storage_permission_service.dart';
 import 'package:aves/services/media/media_edit_service.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/theme/themes.dart';
@@ -29,7 +33,6 @@ import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/action_mixins/permission_aware.dart';
 import 'package:aves/widgets/common/action_mixins/size_aware.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
 import 'package:aves/widgets/dialogs/aves_dialog.dart';
 import 'package:aves/widgets/dialogs/pick_dialogs/album_pick_page.dart';
 import 'package:aves/widgets/dialogs/selection_dialogs/single_selection.dart';
@@ -224,6 +227,19 @@ mixin EntryStorageMixin on FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, 
     final todoCount = entries.length;
     if (todoCount == 0) return true;
 
+    if (moveType == MoveType.move) {
+      final names = entriesByDestination.keys.map((v) => '«${pContext.basename(v)}»').join(', ');
+      if (!await confermaSpostamento(
+        context: context,
+        message: todoCount == 1 ? t(context, 'Spostare questo elemento in $names?', 'Move this item to $names?') : t(context, 'Spostare $todoCount elementi in $names?', 'Move $todoCount items to $names?'),
+        paths: entries.map((entry) => entry.path).nonNulls.toList(),
+        // con più destinazioni l'avviso vale come se nessuna fosse sincronizzata
+        destination: entriesByDestination.keys.singleOrNull,
+      )) {
+        return false;
+      }
+    }
+
     final toBin = moveType == MoveType.toBin;
     final copy = moveType == MoveType.copy;
 
@@ -233,7 +249,7 @@ mixin EntryStorageMixin on FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, 
 
     // permission for modification at origins
     final originAlbums = entries.map((entry) => entry.storageDirectory).nonNulls.toSet();
-    if ({MoveType.move, MoveType.toBin}.contains(moveType) && !await checkStoragePermissionForAlbums(context, originAlbums, entries: entries)) return false;
+    if ({MoveType.move, MoveType.toBin}.contains(moveType) && !await checkStoragePermissionForAlbums(context, originAlbums, entries: entries, moving: moveType == MoveType.move)) return false;
 
     final hasEnoughSpaceByDestination = await Future.wait(
       destinationAlbums.map((destinationAlbum) {
@@ -270,7 +286,15 @@ mixin EntryStorageMixin on FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, 
       }
     }
 
-    if ({MoveType.move, MoveType.copy, MoveType.toBin}.contains(moveType) && !await checkUndatedItems(context, entries)) return false;
+    // Aves qui scriveva la data nei metadati di ogni originale che non l'aveva, anche solo per copiarlo.
+    // Di solito non serve, perché si conserva la data del file. Fuori dalle cartelle standard però Android
+    // non lascia cambiarla: chi si sposta lì senza data nei metadati la perderebbe.
+    if (moveType == MoveType.move) {
+      final apiByDir = await storagePermissionService.getEditionApis(destinationAlbums, insertion: true);
+      if (apiByDir.values.any((apis) => apis.firstOrNull == StorageApi.saf)) {
+        if (!context.mounted || !await checkUndatedItems(context, entries)) return false;
+      }
+    }
 
     // local context may be deactivated when action is triggered (because of navigation or app bar change)
     // so we get the navigator beforehand and rely on its context when appropriate
@@ -383,11 +407,11 @@ mixin EntryStorageMixin on FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, 
   }) async {
     if (moveType == MoveType.toBin) {
       final l10n = context.l10n;
-      if (!await showSkippableConfirmationDialog(
+      if (!await confermaOriginali(
         context: context,
-        type: ConfirmationDialog.moveToBin,
-        message: l10n.binEntriesConfirmationDialogMessage(entries.length),
-        confirmationButtonLabel: l10n.deleteButtonLabel,
+        message: '${l10n.binEntriesConfirmationDialogMessage(entries.length)}\n\n${t(context, 'Nel cestino resta recuperabile, ma solo su questo telefono e finché l\'app è installata.', 'In the bin it can be restored, but only on this phone and as long as the app is installed.')}',
+        ok: l10n.deleteButtonLabel,
+        syncPaths: entries.map((entry) => entry.path),
       )) {
         return false;
       }

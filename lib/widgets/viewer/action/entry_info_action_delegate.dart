@@ -8,22 +8,19 @@ import 'package:aves/model/entry/extensions/metadata_edition.dart';
 import 'package:aves/model/entry/extensions/multipage.dart';
 import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/model/filters/filters.dart';
-import 'package:aves/model/media/geotiff.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/ref/mime_types.dart';
 import 'package:aves/services/common/services.dart';
+import 'package:aves/ortix/conferme.dart';
 import 'package:aves/widgets/common/action_mixins/entry_editor.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/action_mixins/permission_aware.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
-import 'package:aves/widgets/map/map_page.dart';
 import 'package:aves/widgets/viewer/action/single_entry_editor.dart';
-import 'package:aves/widgets/viewer/debug/debug_page.dart';
 import 'package:aves/widgets/viewer/info/embedded/notifications.dart';
 import 'package:aves_model/aves_model.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class EntryInfoActionDelegate with FeedbackMixin, PermissionAwareMixin, EntryEditorMixin, SingleEntryEditorMixin {
@@ -49,16 +46,12 @@ class EntryInfoActionDelegate with FeedbackMixin, PermissionAwareMixin, EntryEdi
       case .exportMetadata:
         return true;
       // GeoTIFF
-      case .showGeoTiffOnMap:
-        return appMode.canNavigate && targetEntry.isGeotiff;
       // motion photo
       case .convertMotionPhotoToStillImage:
         return canWrite && targetEntry.isMotionPhoto;
       case .viewMotionPhotoVideo:
         return appMode.canNavigate && targetEntry.isMotionPhoto;
       // debug
-      case .debug:
-        return !kReleaseMode;
       default:
         return false;
     }
@@ -87,8 +80,6 @@ class EntryInfoActionDelegate with FeedbackMixin, PermissionAwareMixin, EntryEdi
       case .exportMetadata:
         return !availability.isLocked;
       // GeoTIFF
-      case .showGeoTiffOnMap:
-        return true;
       // motion photo
       case .convertMotionPhotoToStillImage:
         return targetEntry.canEdit && targetEntry.isXmpEditionSupported;
@@ -119,16 +110,12 @@ class EntryInfoActionDelegate with FeedbackMixin, PermissionAwareMixin, EntryEdi
       case .exportMetadata:
         await _exportMetadata(context, targetEntry);
       // GeoTIFF
-      case .showGeoTiffOnMap:
-        await _showGeoTiffOnMap(context, targetEntry, collection);
       // motion photo
       case .convertMotionPhotoToStillImage:
         await _convertMotionPhotoToStillImage(context, targetEntry);
       case .viewMotionPhotoVideo:
         OpenEmbeddedDataNotification.motionPhotoVideo().dispatch(context);
       // debug
-      case .debug:
-        _goToDebug(context, targetEntry);
       default:
         break;
     }
@@ -166,7 +153,7 @@ class EntryInfoActionDelegate with FeedbackMixin, PermissionAwareMixin, EntryEdi
   }
 
   Future<void> quickRate(BuildContext context, AvesEntry targetEntry, int rating) async {
-    if (targetEntry.rating == rating) return;
+    if (targetEntry.rating == rating || !await confermaMetadati(context)) return;
 
     await edit(context, targetEntry, () => targetEntry.editRating(rating));
   }
@@ -184,6 +171,7 @@ class EntryInfoActionDelegate with FeedbackMixin, PermissionAwareMixin, EntryEdi
       ...targetEntry.tags,
       ...await getTagsFromFilters(filters, targetEntry),
     };
+    if (!await confermaMetadati(context)) return;
     await _applyTags(context, targetEntry, newTags);
   }
 
@@ -245,43 +233,5 @@ class EntryInfoActionDelegate with FeedbackMixin, PermissionAwareMixin, EntryEdi
     }
 
     await edit(context, targetEntry, targetEntry.removeTrailerVideo);
-  }
-
-  Future<void> _showGeoTiffOnMap(BuildContext context, AvesEntry targetEntry, CollectionLens? collection) async {
-    final info = await metadataFetchService.getGeoTiffInfo(targetEntry);
-    if (info == null) return;
-
-    final mappedGeoTiff = MappedGeoTiff(
-      info: info,
-      entry: targetEntry,
-      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-    );
-    if (!mappedGeoTiff.canOverlay) return;
-
-    final baseCollection = collection;
-    if (baseCollection == null) return;
-
-    final mapCollection = baseCollection.copyWith(
-      listenToSource: true,
-      fixedSelection: baseCollection.sortedEntries.where((entry) => entry.hasGps).where((entry) => entry != targetEntry).toList(),
-    );
-    await Navigator.maybeOf(context)?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: MapPage.routeName),
-        builder: (context) => MapPage(
-          collection: mapCollection,
-          overlayEntry: mappedGeoTiff,
-        ),
-      ),
-    );
-  }
-
-  void _goToDebug(BuildContext context, AvesEntry targetEntry) {
-    Navigator.maybeOf(context)?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: ViewerDebugPage.routeName),
-        builder: (context) => ViewerDebugPage(entry: targetEntry),
-      ),
-    );
   }
 }

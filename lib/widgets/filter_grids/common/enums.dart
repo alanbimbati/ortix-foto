@@ -6,7 +6,7 @@ enum ChipType { regular, group }
 
 enum AlbumChipType { stored, dynamic, group }
 
-enum ChipImportance { newAlbum, pinned, group, special, apps, vaults, dynamic, regular }
+enum ChipImportance { newAlbum, pinned, group, special, apps, dynamic, regular }
 
 extension ExtraChipImportanceView on ChipImportance {
   String getText(BuildContext context) {
@@ -17,7 +17,6 @@ extension ExtraChipImportanceView on ChipImportance {
       .group => l10n.albumTierGroups,
       .special => l10n.albumTierSpecial,
       .apps => l10n.albumTierApps,
-      .vaults => l10n.albumTierVaults,
       .dynamic => l10n.albumTierDynamic,
       .regular => l10n.albumTierRegular,
     };
@@ -30,7 +29,6 @@ extension ExtraChipImportanceView on ChipImportance {
       .group => AIcons.group,
       .special => AIcons.important,
       .apps => AIcons.app,
-      .vaults => AIcons.locked,
       .dynamic => AIcons.dynamicAlbum,
       // depends on chip page
       .regular => AIcons.album,

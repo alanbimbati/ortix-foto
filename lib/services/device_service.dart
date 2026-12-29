@@ -2,20 +2,14 @@ import 'dart:ui' as ui;
 
 import 'package:aves/services/common/channel.dart';
 import 'package:aves/services/common/services.dart';
-import 'package:aves_utils/aves_utils.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/services.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-
-enum MemorySizeType { advertised, available, free, max, total, used }
 
 abstract class DeviceService {
   Future<PackageInfo> getPackageInfo();
 
   Future<AndroidDeviceInfo> getAndroidInfo();
-
-  Future<bool> canAuthenticateUser();
 
   Future<Map<String, Object?>> getCapabilities();
 
@@ -28,21 +22,11 @@ abstract class DeviceService {
 
   Future<int> getMediaPerformanceClass();
 
-  Future<double?> getWidgetCornerRadiusPx();
-
   Future<bool> isLocked();
 
   Future<bool> isSystemFilePickerEnabled();
 
-  Future<bool> isMediaManagementGranted();
-
-  Future<void> requestMediaManagementPermission();
-
   Future<int?> getAvailableProcessors();
-
-  Future<Map<MemorySizeType, int?>> getHeapSizes(Set<MemorySizeType> types);
-
-  Future<Map<MemorySizeType, int?>> getRamSizes(Set<MemorySizeType> types);
 
   Future<Map<String, int?>> getMemoryClasses();
 
@@ -57,12 +41,6 @@ class PlatformDeviceService extends DeviceService {
 
   @override
   Future<AndroidDeviceInfo> getAndroidInfo() => DeviceInfoPlugin().androidInfo;
-
-  @override
-  Future<bool> canAuthenticateUser() async {
-    final auth = LocalAuthentication();
-    return await auth.canCheckBiometrics || await auth.isDeviceSupported();
-  }
 
   @override
   Future<Map<String, Object?>> getCapabilities() async {
@@ -135,17 +113,6 @@ class PlatformDeviceService extends DeviceService {
   }
 
   @override
-  Future<double?> getWidgetCornerRadiusPx() async {
-    try {
-      final result = await _platform.invokeMethod('getWidgetCornerRadiusPx');
-      if (result != null) return result as double;
-    } on PlatformException catch (e, stack) {
-      await reportService.recordError(e, stack);
-    }
-    return null;
-  }
-
-  @override
   Future<bool> isLocked() async {
     try {
       final result = await _platform.invokeMethod('isLocked');
@@ -168,26 +135,6 @@ class PlatformDeviceService extends DeviceService {
   }
 
   @override
-  Future<bool> isMediaManagementGranted() async {
-    try {
-      final result = await _platform.invokeMethod('isMediaManagementGranted');
-      if (result != null) return result as bool;
-    } on PlatformException catch (e, stack) {
-      await reportService.recordError(e, stack);
-    }
-    return false;
-  }
-
-  @override
-  Future<void> requestMediaManagementPermission() async {
-    try {
-      await _platform.invokeMethod('requestMediaManagementPermission');
-    } on PlatformException catch (e, stack) {
-      await reportService.recordError(e, stack);
-    }
-  }
-
-  @override
   Future<int?> getAvailableProcessors() async {
     try {
       final result = await _platform.invokeMethod('getAvailableProcessors');
@@ -196,32 +143,6 @@ class PlatformDeviceService extends DeviceService {
       await reportService.recordError(e, stack);
     }
     return null;
-  }
-
-  @override
-  Future<Map<MemorySizeType, int?>> getHeapSizes(Set<MemorySizeType> types) async {
-    try {
-      final result = await _platform.invokeMethod('getHeapSizes', <String, Object?>{
-        'types': types.map((v) => v.name).toList(),
-      });
-      if (result is Map) return result.cast<String, int?>().map((k, v) => MapEntry(MemorySizeType.values.safeByName(k)!, v));
-    } on PlatformException catch (e, stack) {
-      await reportService.recordError(e, stack);
-    }
-    return {};
-  }
-
-  @override
-  Future<Map<MemorySizeType, int?>> getRamSizes(Set<MemorySizeType> types) async {
-    try {
-      final result = await _platform.invokeMethod('getRamSizes', <String, Object?>{
-        'types': types.map((v) => v.name).toList(),
-      });
-      if (result is Map) return result.cast<String, int?>().map((k, v) => MapEntry(MemorySizeType.values.safeByName(k)!, v));
-    } on PlatformException catch (e, stack) {
-      await reportService.recordError(e, stack);
-    }
-    return {};
   }
 
   @override

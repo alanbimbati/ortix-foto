@@ -5,12 +5,10 @@ import 'package:aves/model/entry/cache.dart';
 import 'package:aves/model/entry/dirs.dart';
 import 'package:aves/model/entry/extensions/keys.dart';
 import 'package:aves/model/entry/extensions/props.dart';
-import 'package:aves/model/metadata/address.dart';
 import 'package:aves/model/metadata/catalog.dart';
 import 'package:aves/model/metadata/trash.dart';
 import 'package:aves/ref/mime_types.dart';
 import 'package:aves/services/common/services.dart';
-import 'package:aves/services/media/enums.dart';
 import 'package:aves/theme/format.dart';
 import 'package:aves/utils/time_utils.dart';
 import 'package:aves_model/aves_model.dart';
@@ -18,7 +16,7 @@ import 'package:aves_utils/aves_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:leak_tracker/leak_tracker.dart';
 
-enum EntryDataType { basic, aspectRatio, catalog, address, references }
+enum EntryDataType { basic, aspectRatio, catalog, references }
 
 class AvesEntry with AvesEntryBase {
   @override
@@ -57,7 +55,6 @@ class AvesEntry with AvesEntryBase {
 
   int? _catalogDateMillis, _catalogTimeZoneOffsetMinutes;
   CatalogMetadata? _catalogMetadata;
-  AddressDetails? _addressDetails;
   TrashDetails? trashDetails;
 
   // synthetic stack of related entries, e.g. burst shots or raw/developed pairs
@@ -68,7 +65,7 @@ class AvesEntry with AvesEntryBase {
   @override
   final AChangeNotifier visualChangeNotifier = .new();
 
-  final AChangeNotifier metadataChangeNotifier = .new(), addressChangeNotifier = .new();
+  final AChangeNotifier metadataChangeNotifier = .new();
 
   bool _disposed = false;
 
@@ -144,7 +141,6 @@ class AvesEntry with AvesEntryBase {
             stackedEntries: stackedEntries ?? this.stackedEntries,
           )
           ..catalogMetadata = _catalogMetadata?.copyWith(id: copyEntryId)
-          ..addressDetails = _addressDetails?.copyWith(id: copyEntryId)
           ..trashDetails = trashDetails?.copyWith(id: copyEntryId);
 
     return copied;
@@ -239,7 +235,6 @@ class AvesEntry with AvesEntryBase {
     }
     visualChangeNotifier.dispose();
     metadataChangeNotifier.dispose();
-    addressChangeNotifier.dispose();
     _disposed = true;
   }
 
@@ -278,8 +273,6 @@ class AvesEntry with AvesEntryBase {
   }
 
   bool get isCatalogued => _catalogMetadata != null;
-
-  C2paValidity get c2paValidity => _catalogMetadata?.c2paValidity ?? .unknown;
 
   DateTime? _bestDate;
 
@@ -367,11 +360,7 @@ class AvesEntry with AvesEntryBase {
   // (0, 0) coordinates are considered invalid, as it is likely a default value
   bool get hasGps => (_catalogMetadata?.latitude ?? 0) != 0 || (_catalogMetadata?.longitude ?? 0) != 0;
 
-  bool get hasAddress => _addressDetails != null;
-
   // has a place, or at least the full country name
-  // derived from Google reverse geocoding addresses
-  bool get hasFineAddress => _addressDetails?.place?.isNotEmpty == true || (_addressDetails?.countryName?.length ?? 0) > 3;
 
   Set<String>? _tags;
 
@@ -429,24 +418,6 @@ class AvesEntry with AvesEntryBase {
 
   void clearMetadata() {
     catalogMetadata = null;
-    addressDetails = null;
-  }
-
-  AddressDetails? get addressDetails => _addressDetails;
-
-  set addressDetails(AddressDetails? newAddress) {
-    _addressDetails = newAddress;
-    addressChangeNotifier.notify();
-  }
-
-  String get shortAddress {
-    // `admin area` examples: Seoul, Geneva, null
-    // `locality` examples: Mapo-gu, Geneva, Annecy
-    return {
-      _addressDetails?.countryName,
-      _addressDetails?.adminArea,
-      _addressDetails?.locality,
-    }.nonNulls.where((v) => v.isNotEmpty).join(', ');
   }
 
   static void normalizeMimeTypeFields(Map fields) {

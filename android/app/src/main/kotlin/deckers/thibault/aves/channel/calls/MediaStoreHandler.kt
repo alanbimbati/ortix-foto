@@ -12,6 +12,7 @@ import deckers.thibault.aves.utils.LogUtils
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
+import it.ortix.foto.FiltroCartelle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,10 +27,13 @@ class MediaStoreHandler(private val context: Context) : MethodCallHandler {
             "checkObsoletePaths" -> ioScope.launch { safe(call, result, ::checkObsoletePaths) }
             "getChangedUris" -> ioScope.launch { safe(call, result, ::getChangedUris) }
             "getGenerationByVolume" -> ioScope.launch { safe(call, result, ::getGenerationByVolume) }
+            "getOtherFolders" -> ioScope.launch { safe(call, result, ::getOtherFolders) }
             "scanFile" -> ioScope.launch { safe(call, result, ::scanFile) }
             else -> result.notImplemented()
         }
     }
+
+    private fun filtro(call: MethodCall) = FiltroCartelle.da(context, call.argument<List<String>>("roots"))
 
     private fun checkObsoleteContentIds(call: MethodCall, result: MethodChannel.Result) {
         val knownContentIds = call.argument<List<Number?>>("knownContentIds")?.map { it?.toLong() }
@@ -37,7 +41,7 @@ class MediaStoreHandler(private val context: Context) : MethodCallHandler {
             result.error("checkObsoleteContentIds-args", "missing arguments", null)
             return
         }
-        result.success(MediaStoreImageProvider().checkObsoleteContentIds(context, knownContentIds))
+        result.success(MediaStoreImageProvider().checkObsoleteContentIds(context, knownContentIds, filtro(call)))
     }
 
     private fun checkObsoletePaths(call: MethodCall, result: MethodChannel.Result) {
@@ -46,7 +50,7 @@ class MediaStoreHandler(private val context: Context) : MethodCallHandler {
             result.error("checkObsoletePaths-args", "missing arguments", null)
             return
         }
-        result.success(MediaStoreImageProvider().checkObsoletePaths(context, knownPathById))
+        result.success(MediaStoreImageProvider().checkObsoletePaths(context, knownPathById, filtro(call)))
     }
 
     private fun getChangedUris(call: MethodCall, result: MethodChannel.Result) {
@@ -55,8 +59,12 @@ class MediaStoreHandler(private val context: Context) : MethodCallHandler {
             result.error("getChangedUris-args", "missing arguments", null)
             return
         }
-        val uris = MediaStoreImageProvider().getChangedUris(context, sinceGenerationByVolume)
+        val uris = MediaStoreImageProvider().getChangedUris(context, sinceGenerationByVolume, filtro(call))
         result.success(uris)
+    }
+
+    private fun getOtherFolders(call: MethodCall, result: MethodChannel.Result) {
+        result.success(filtro(call).altreCartelle(context))
     }
 
     private fun getGenerationByVolume(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {

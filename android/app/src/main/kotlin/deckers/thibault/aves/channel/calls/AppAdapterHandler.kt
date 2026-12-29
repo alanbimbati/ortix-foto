@@ -408,7 +408,6 @@ class AppAdapterHandler(private val context: Context) : MethodCallHandler {
         val filters = call.argument<List<String>>("filters")
         val explorerPath = call.argument<String>("path")
         val viewUri = call.argument<String>("viewUri")?.toUri()
-        val geoUri = call.argument<String>("geoUri")?.toUri()
 
         if (label == null || route == null) {
             result.error("pin-args", "missing arguments", null)
@@ -435,7 +434,6 @@ class AppAdapterHandler(private val context: Context) : MethodCallHandler {
             val supportAdaptiveIcon = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
 
             val resId = when (route) {
-                RouteNames.MAP_PAGE -> if (supportAdaptiveIcon) R.mipmap.ic_shortcut_map else R.drawable.ic_shortcut_map
                 else -> if (supportAdaptiveIcon) R.mipmap.ic_shortcut_collection else R.drawable.ic_shortcut_collection
             }
             icon = IconCompat.createWithResource(context, resId)
@@ -467,23 +465,6 @@ class AppAdapterHandler(private val context: Context) : MethodCallHandler {
                 Intent(Intent.ACTION_MAIN, null, context, MainActivity::class.java)
                     .putExtra(EXTRA_KEY_PAGE, route)
                     .putExtra(EXTRA_KEY_EXPLORER_PATH, explorerPath)
-            }
-
-            RouteNames.MAP_PAGE -> {
-                if (geoUri == null) {
-                    result.error("pin-geoUri", "map shortcut requires URI", null)
-                    return
-                }
-                Intent(Intent.ACTION_VIEW, geoUri, context, MainActivity::class.java).apply {
-                    putExtra(EXTRA_KEY_PAGE, route)
-                    // filters are optional
-                    filters?.let {
-                        putExtra(EXTRA_KEY_FILTERS_ARRAY, it.toTypedArray())
-                        // on API 25, `String[]` or `ArrayList` extras are null when using the shortcut
-                        // so we use a joined `String` as fallback
-                        putExtra(EXTRA_KEY_FILTERS_STRING, it.joinToString(EXTRA_STRING_ARRAY_SEPARATOR))
-                    }
-                }
             }
 
             else -> {

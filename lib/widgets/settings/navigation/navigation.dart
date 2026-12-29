@@ -1,19 +1,18 @@
 import 'dart:async';
 
+import 'package:aves/view/view.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/theme/text.dart';
-import 'package:aves/view/view.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/settings/common/tile_leading.dart';
 import 'package:aves/widgets/settings/common/tiles/single_selection.dart';
 import 'package:aves/widgets/settings/common/tiles/sub_page.dart';
 import 'package:aves/widgets/settings/common/tiles/switch_list.dart';
 import 'package:aves/widgets/settings/navigation/bottom_nav_actions_editor_page.dart';
-import 'package:aves/widgets/settings/navigation/confirmation_dialog_page.dart';
 import 'package:aves/widgets/settings/navigation/drawer_editor_page.dart';
 import 'package:aves/widgets/settings/settings_definition.dart';
 import 'package:aves_model/aves_model.dart';
@@ -41,7 +40,6 @@ class NavigationSection extends SettingsSection {
     if (!settings.useTvLayout) SettingsTileNavigationDoubleBackExit(),
     SettingsTileNavigationDrawer(),
     if (!settings.useTvLayout) SettingsTileNavigationBottomActions(),
-    if (!settings.useTvLayout) SettingsTileNavigationConfirmationDialog(),
   ]);
 }
 
@@ -152,21 +150,6 @@ class SettingsTileNavigationBottomActions extends SettingsTile {
     title: title,
     routeName: BottomNavigationActionEditorPage.routeName,
     builder: (context) => const BottomNavigationActionEditorPage(),
-  );
-}
-
-class SettingsTileNavigationConfirmationDialog extends SettingsTile {
-  @override
-  List<String> get settingKeys => ConfirmationDialogPage.settingKeys;
-
-  @override
-  String title(BuildContext context) => context.l10n.settingsConfirmationTile;
-
-  @override
-  Widget build(BuildContext context) => SettingsSubPageTile(
-    title: title,
-    routeName: ConfirmationDialogPage.routeName,
-    builder: (context) => const ConfirmationDialogPage(),
   );
 }
 

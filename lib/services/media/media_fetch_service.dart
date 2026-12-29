@@ -300,24 +300,7 @@ class PlatformMediaFetchService implements MediaFetchService {
           arguments: args,
         );
 
-        if (bytes.isEmpty && (MimeTypes.isVideo(mimeType) || mimeType == MimeTypes.avif)) {
-          final descriptor = await videoThumbnailFetcher.getThumbnailDescriptor(
-            uri: uri,
-            mimeType: mimeType,
-            targetExtentDip: extentDip,
-            methods: request.videoThumbnailMethods ?? [],
-          );
-          final codec = await descriptor?.instantiateCodec(
-            targetWidth: descriptor.width,
-            targetHeight: descriptor.height,
-          );
-          if (codec == null) {
-            throw UnreportedStateError('failed to get codec from video screenshot bytes for args=$args');
-          }
-          return codec;
-        } else {
-          return await _bytesToCodec(args, bytes, decode);
-        }
+        return await _bytesToCodec(args, bytes, decode);
       },
       priority: priority ?? (extentDip == 0 ? ServiceCallPriority.getFastThumbnail : ServiceCallPriority.getSizedThumbnail),
       key: taskKey,

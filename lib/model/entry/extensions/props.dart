@@ -5,13 +5,11 @@ import 'package:aves/locale/aves_locale.dart';
 import 'package:aves/model/app/support.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/settings/settings.dart';
-import 'package:aves/model/source/trash.dart';
 import 'package:aves/ref/mime_types.dart';
 import 'package:aves/ref/unicode.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/text.dart';
 import 'package:aves/utils/android_file_utils.dart';
-import 'package:aves/utils/time_utils.dart';
 
 extension ExtraAvesEntryProps on AvesEntry {
   bool get isValid => !isMissingAtPath && sizeBytes != 0 && width > 0 && height > 0;
@@ -79,29 +77,6 @@ extension ExtraAvesEntryProps on AvesEntry {
 
   bool get is360 => catalogMetadata?.is360 ?? false;
 
-  // trash
-
-  DateTime? get _trashDateLocal {
-    final millis = trashDetails?.dateMillis;
-    return millis != null ? DateTime.fromMillisecondsSinceEpoch(millis, isUtc: false) : null;
-  }
-
-  bool get isExpiredTrash {
-    final date = _trashDateLocal;
-    if (date == null) {
-      // for trashed items which are for some reason missing trash details,
-      // consider them expired so they are cleaned automatically on launch
-      return true;
-    }
-    return date.add(TrashMixin.binKeepDuration).isBefore(DateTime.now());
-  }
-
-  int? get trashDaysLeft {
-    final date = _trashDateLocal;
-    if (date == null) return null;
-    return date.add(TrashMixin.binKeepDuration).difference(DateTime.now()).inHumanDays;
-  }
-
   // storage
 
   String? get storagePath {
@@ -138,15 +113,13 @@ extension ExtraAvesEntryProps on AvesEntry {
 
   // providers
 
-  bool get _isVaultContent => path?.startsWith(androidFileUtils.vaultRoot) ?? false;
-
   bool get _isMediaStoreContent => uri.startsWith(AndroidFileUtils.mediaStoreUriRoot);
 
   bool get isMediaStoreMediaContent => _isMediaStoreContent && AndroidFileUtils.mediaUriPathRoots.any(uri.contains);
 
   // edition
 
-  bool get canEdit => !settings.isReadOnly && path != null && !trashed && (_isMediaStoreContent || _isVaultContent);
+  bool get canEdit => !settings.isReadOnly && path != null && !trashed && _isMediaStoreContent;
 
   bool get canEditDate => canEdit && (isExifEditionSupported || isXmpEditionSupported);
 

@@ -9,16 +9,12 @@ import android.content.Intent
 import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
-import android.provider.Settings
 import android.util.Log
 import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.net.toUri
 import androidx.core.performance.DefaultDevicePerformance
 import androidx.core.text.util.LocalePreferences
-import com.google.android.material.color.DynamicColors
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safe
 import deckers.thibault.aves.model.FieldMap
-import deckers.thibault.aves.storage.apis.MediaStorePermissions
 import deckers.thibault.aves.utils.DeviceFeatures
 import deckers.thibault.aves.utils.LogUtils
 import deckers.thibault.aves.utils.MemoryUtils
@@ -41,11 +37,8 @@ class DeviceHandler(private val context: Context) : MethodCallHandler {
             "setLocaleConfig" -> safe(call, result, ::setLocaleConfig)
             "getFirstDayOfWeek" -> safe(call, result, ::getFirstDayOfWeek)
             "getMediaPerformanceClass" -> safe(call, result, ::getMediaPerformanceClass)
-            "getWidgetCornerRadiusPx" -> safe(call, result, ::getWidgetCornerRadiusPx)
             "isLocked" -> safe(call, result, ::isLocked)
             "isSystemFilePickerEnabled" -> safe(call, result, ::isSystemFilePickerEnabled)
-            "isMediaManagementGranted" -> safe(call, result, ::isMediaManagementGranted)
-            "requestMediaManagementPermission" -> safe(call, result, ::requestMediaManagementPermission)
             "getAvailableProcessors" -> safe(call, result, ::getAvailableProcessors)
             "getHeapSizes" -> safe(call, result, ::getHeapSizes)
             "getRamSizes" -> safe(call, result, ::getRamSizes)
@@ -59,14 +52,8 @@ class DeviceHandler(private val context: Context) : MethodCallHandler {
         result.success(
             hashMapOf(
                 "canPinShortcut" to ShortcutManagerCompat.isRequestPinShortcutSupported(context),
-                "canRenderSubdivisionFlagEmojis" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O),
-                "canRequestMediaManagementPermission" to MediaStorePermissions.canRequestMediaManagement(),
-                "canRequestNotificationPermission" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
-                "hasGeocoder" to DeviceFeatures.hasGeocoder(),
-                "hasStrongBox" to DeviceFeatures.hasStrongBox(context),
-                "isDynamicColorAvailable" to DynamicColors.isDynamicColorAvailable(),
+                "isDynamicColorAvailable" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S),
                 "showPinShortcutFeedback" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O),
-                "supportC2pa" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P),
                 "supportEdgeToEdgeUIMode" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q),
                 "supportPictureInPicture" to DeviceFeatures.supportPictureInPicture(context),
             )
@@ -119,14 +106,6 @@ class DeviceHandler(private val context: Context) : MethodCallHandler {
         }
     }
 
-    private fun getWidgetCornerRadiusPx(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            result.success(context.resources.getDimension(android.R.dimen.system_app_widget_background_radius))
-        } else {
-            result.success(null)
-        }
-    }
-
     private fun isLocked(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
         val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
         if (keyguardManager == null) {
@@ -139,26 +118,6 @@ class DeviceHandler(private val context: Context) : MethodCallHandler {
     private fun isSystemFilePickerEnabled(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
         val enabled = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).resolveActivity(context.packageManager) != null
         result.success(enabled)
-    }
-
-    private fun isMediaManagementGranted(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
-        result.success(MediaStorePermissions.isMediaManagementGranted(context))
-    }
-
-    private fun requestMediaManagementPermission(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            result.error("requestMediaManagementPermission-unsupported", "media management permission is not available before Android 12", null)
-            return
-        }
-
-        val intent = Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, "package:${context.packageName}".toUri())
-        if (intent.resolveActivity(context.packageManager) == null) {
-            result.error("requestMediaManagementPermission-resolve", "cannot resolve activity, intent=$intent", null)
-            return
-        }
-
-        context.startActivity(intent)
-        result.success(true)
     }
 
     private fun getAvailableProcessors(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {

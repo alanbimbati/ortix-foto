@@ -3,7 +3,6 @@ import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/utils/mime_utils.dart';
-import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/grid/theme.dart';
 import 'package:aves/widgets/common/identity/icons/overlay.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,18 +93,14 @@ class const StackIcon({
   }
 }
 
-class const TrashIcon({
-  super.key,
-  required final int? trashDaysLeft,
-}) extends StatelessWidget {
+class const TrashIcon({super.key}) extends StatelessWidget {
   static const double _scale = .85;
 
   @override
   Widget build(BuildContext context) {
-    final child = OverlayIcon(
+    const child = OverlayIcon(
       icon: AIcons.bin,
       iconScale: _scale,
-      text: trashDaysLeft != null ? context.l10n.timeDays(trashDaysLeft!) : null,
     );
 
     final fontSize = context.select<GridThemeData, double>((t) => t.fontSize);

@@ -1,37 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Niente copie dell'app altrove: c'è la chiave cifrata di Syncthing. -->
 <data-extraction-rules>
-    <cloud-backup disableIfNoEncryptionCapabilities="true">
-        <include
-            domain="file"
-            path="." />
-        <include
-            domain="database"
-            path="." />
-        <include
-            domain="external"
-            path="." />
-        <include
-            domain="sharedpref"
-            path="." />
-        <exclude
-            domain="sharedpref"
-            path="secret_shared_prefs.xml" />
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <include
-            domain="file"
-            path="." />
-        <include
-            domain="database"
-            path="." />
-        <include
-            domain="external"
-            path="." />
-        <include
-            domain="sharedpref"
-            path="." />
-        <exclude
-            domain="sharedpref"
-            path="secret_shared_prefs.xml" />
+        <exclude domain="root" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

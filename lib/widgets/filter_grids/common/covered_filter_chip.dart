@@ -5,7 +5,6 @@ import 'package:aves/model/covers.dart';
 import 'package:aves/model/filters/container/album_group.dart';
 import 'package:aves/model/filters/container/dynamic_album.dart';
 import 'package:aves/model/filters/container/tag_group.dart';
-import 'package:aves/model/filters/covered/location.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/covered/tag.dart';
 import 'package:aves/model/filters/filters.dart';
@@ -13,9 +12,8 @@ import 'package:aves/model/grouping/common.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/album.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/source/location/country.dart';
 import 'package:aves/model/source/tag.dart';
-import 'package:aves/model/vaults/vaults.dart';
+import 'package:aves/ortix/sync_widgets.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/theme/text.dart';
@@ -29,7 +27,7 @@ import 'package:provider/provider.dart';
 class CoveredFilterChip<T extends CollectionFilter> extends StatelessWidget {
   final T filter;
   final double extent, thumbnailExtent;
-  final bool showText, pinned, locked;
+  final bool showText, pinned;
   final String? banner;
   final AFilterCallback? onTap;
   final HeroType heroType;
@@ -41,7 +39,6 @@ class CoveredFilterChip<T extends CollectionFilter> extends StatelessWidget {
     double? thumbnailExtent,
     this.showText = true,
     this.pinned = false,
-    required this.locked,
     this.banner,
     this.onTap,
     this.heroType = HeroType.onTap,
@@ -106,14 +103,6 @@ class CoveredFilterChip<T extends CollectionFilter> extends StatelessWidget {
                   builder: (context, _) => _buildChip(context, source),
                 );
               }
-            case LocationFilter filter:
-              {
-                final countryCode = filter.code;
-                return StreamBuilder<CountrySummaryInvalidatedEvent>(
-                  stream: source.eventBus.on<CountrySummaryInvalidatedEvent>().where((event) => event.countryCodes == null || event.countryCodes!.contains(countryCode)),
-                  builder: (context, _) => _buildChip(context, source),
-                );
-              }
             case TagFilter filter:
               {
                 final tag = filter.tag;
@@ -132,7 +121,7 @@ class CoveredFilterChip<T extends CollectionFilter> extends StatelessWidget {
 
   Widget _buildChip(BuildContext context, CollectionSource source) {
     final _filter = filter;
-    final entry = _filter is StoredAlbumFilter && vaults.isLocked(_filter.album) ? null : source.coverEntry(_filter);
+    final entry = source.coverEntry(_filter);
     final titlePadding = min<double>(4.0, extent / 32);
     Key? chipKey;
     if (_filter is StoredAlbumFilter) {
@@ -141,7 +130,7 @@ class CoveredFilterChip<T extends CollectionFilter> extends StatelessWidget {
       chipKey = ValueKey(appInventory.areAppNamesReadyNotifier.value);
     }
     final textScaler = MediaQuery.textScalerOf(context);
-    return AvesFilterChip(
+    final chip = AvesFilterChip(
       key: chipKey,
       filter: _filter,
       showLeading: showText,
@@ -193,6 +182,18 @@ class CoveredFilterChip<T extends CollectionFilter> extends StatelessWidget {
       onTap: onTap,
       onLongPress: null,
     );
+    if (_filter is! StoredAlbumFilter) return chip;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        chip,
+        PositionedDirectional(
+          top: 2,
+          end: 2,
+          child: AlbumSyncBadge(path: _filter.album),
+        ),
+      ],
+    );
   }
 
   Color _detailColor(BuildContext context) => Theme.of(context).colorScheme.onSurfaceVariant;
@@ -208,7 +209,6 @@ class CoveredFilterChip<T extends CollectionFilter> extends StatelessWidget {
       children: [
         if (pinned) _buildDetailIcon(context, AIcons.pin),
         if (filter is StoredAlbumFilter && androidFileUtils.isOnRemovableStorage(filter.album)) _buildDetailIcon(context, AIcons.storageCard),
-        if (filter is StoredAlbumFilter && vaults.isVault(filter.album)) _buildDetailIcon(context, AIcons.locked),
         if (filter is DynamicAlbumFilter) _buildDetailIcon(context, AIcons.dynamicAlbum),
         if (filter is AlbumGroupFilter) ...[
           _buildDetailIcon(context, AIcons.album, padding: detailIconTextPadding(extent)),
@@ -226,7 +226,7 @@ class CoveredFilterChip<T extends CollectionFilter> extends StatelessWidget {
         ],
         Flexible(
           child: FadingLine(
-            locked ? AText.valueNotAvailable : itemCountFormatter.format(source.count(filter)),
+            itemCountFormatter.format(source.count(filter)),
             style: textStyle,
           ),
         ),

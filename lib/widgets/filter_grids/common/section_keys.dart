@@ -38,8 +38,6 @@ class ChipImportanceSectionKey extends ChipSectionKey {
 
   factory apps(BuildContext context) => ChipImportanceSectionKey._private(context, ChipImportance.apps);
 
-  factory vault(BuildContext context) => ChipImportanceSectionKey._private(context, ChipImportance.vaults);
-
   factory dynamic(BuildContext context) => ChipImportanceSectionKey._private(context, ChipImportance.dynamic);
 
   factory regular(BuildContext context, IconData icon) => ChipImportanceSectionKey._private(context, ChipImportance.regular, icon: icon);

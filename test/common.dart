@@ -56,7 +56,6 @@ Future<void> setUpServices() async {
   (getIt<MediaStoreService>() as FakeMediaStoreService).reset();
 
   await settings.reset(includeInternalKeys: true);
-  settings.canUseAnalysisService = false;
 
   albumGrouping.setGroups({});
   tagGrouping.setGroups({});

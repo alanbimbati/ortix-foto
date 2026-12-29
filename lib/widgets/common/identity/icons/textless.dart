@@ -1,6 +1,4 @@
-import 'package:aves/services/media/enums.dart';
 import 'package:aves/theme/icons.dart';
-import 'package:aves/view/src/metadata/credentials.dart';
 import 'package:aves/widgets/common/identity/icons/overlay.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,21 +9,6 @@ class const AnimatedImageIcon({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     return const OverlayIcon(
       icon: AIcons.animated,
-      iconScale: scale,
-    );
-  }
-}
-
-class const CredentialValidityIcon({
-  super.key,
-  required final C2paValidity validity,
-}) extends StatelessWidget {
-  static const double scale = .95;
-
-  @override
-  Widget build(BuildContext context) {
-    return OverlayIcon(
-      icon: validity.getIconData(),
       iconScale: scale,
     );
   }

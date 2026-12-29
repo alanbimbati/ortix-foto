@@ -751,9 +751,6 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
       case .addShortcut:
       case .setHome:
       // browsing or selecting
-      case .map:
-      case .slideshow:
-      case .stats:
       case .rescan:
       case .emptyBin:
       // selecting
@@ -765,7 +762,6 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
       case .rename:
       case .convert:
       case .copyToClipboard:
-      case .exportGpx:
       case .toggleFavourite:
       case .rotateCCW:
       case .rotateCW:

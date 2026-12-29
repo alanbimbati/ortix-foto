@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/icons.dart';
@@ -10,13 +9,11 @@ import 'package:aves/widgets/collection/entry_set_action_delegate.dart';
 import 'package:aves/widgets/common/action_mixins/permission_aware.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
-import 'package:aves/widgets/dialogs/aves_dialog.dart';
 import 'package:aves/widgets/settings/common/tile_leading.dart';
 import 'package:aves/widgets/settings/common/tiles/sub_page.dart';
 import 'package:aves/widgets/settings/common/tiles/switch_list.dart';
 import 'package:aves/widgets/settings/privacy/access_grants_page.dart';
 import 'package:aves/widgets/settings/privacy/hidden_items_page.dart';
-import 'package:aves/widgets/settings/privacy/permissions/permissions_tile.dart';
 import 'package:aves/widgets/settings/settings_definition.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,7 +35,6 @@ class PrivacySection extends SettingsSection {
   @override
   Future<List<SettingsTile>> tiles(BuildContext context) async {
     return [
-      SettingsTilePermissions(),
       SettingsTilePrivacyHiddenItems(),
       if (!settings.useTvLayout) SettingsTilePrivacyStorageAccess(),
       if (!settings.useTvLayout) SettingsTilePrivacyEnableBin(),
@@ -113,14 +109,6 @@ class SettingsTilePrivacyEnableBin extends SettingsTile {
   static Future<bool> setBinUsage(BuildContext context, bool enabled) async {
     final l10n = context.l10n;
     if (!enabled) {
-      if (vaults.all.any((v) => v.useBin)) {
-        await showWarningDialog(
-          context: context,
-          message: l10n.vaultBinUsageDialogMessage,
-        );
-        return false;
-      }
-
       final source = context.read<CollectionSource>();
       final trashedEntries = source.trashedEntries;
       if (trashedEntries.isNotEmpty) {

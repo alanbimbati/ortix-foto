@@ -8,14 +8,12 @@ import 'package:aves/model/filters/coordinate.dart';
 import 'package:aves/model/filters/covered/location.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/covered/tag.dart';
-import 'package:aves/model/filters/credentials.dart';
 import 'package:aves/model/filters/date.dart';
 import 'package:aves/model/filters/favourite.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/filters/mime.dart';
 import 'package:aves/model/filters/missing.dart';
 import 'package:aves/model/filters/path.dart';
-import 'package:aves/model/filters/placeholder.dart';
 import 'package:aves/model/filters/query.dart';
 import 'package:aves/model/filters/rating.dart';
 import 'package:aves/model/filters/recent.dart';
@@ -54,10 +52,6 @@ void main() {
     expect(bounds, jsonMapRoundTrip(bounds));
     expect(bounds, jsonStringRoundTrip(bounds));
 
-    const credentials = ContentCredentialsFilter(.valid);
-    expect(credentials, jsonMapRoundTrip(credentials));
-    expect(credentials, jsonStringRoundTrip(credentials));
-
     const calendar = ACalendar.gregorian;
     final date = DateFilter(calendar, DateLevel.ym, DateTime(1969, 7));
     expect(date, jsonMapRoundTrip(date));
@@ -82,10 +76,6 @@ void main() {
     final path = PathFilter('/some/path/');
     expect(path, jsonMapRoundTrip(path));
     expect(path, jsonStringRoundTrip(path));
-
-    const placeholder = PlaceholderFilter.country;
-    expect(placeholder, jsonMapRoundTrip(placeholder));
-    expect(placeholder, jsonStringRoundTrip(placeholder));
 
     final query = QueryFilter('some query', calendar);
     expect(query, jsonMapRoundTrip(query));
@@ -113,7 +103,7 @@ void main() {
     expect(album, jsonMapRoundTrip(album));
     expect(album, jsonStringRoundTrip(album));
 
-    final location = LocationFilter(LocationLevel.country, 'France${LocationFilter.locationSeparator}FR');
+    const location = LocationFilter.located;
     expect(location, jsonMapRoundTrip(location));
     expect(location, jsonStringRoundTrip(location));
 

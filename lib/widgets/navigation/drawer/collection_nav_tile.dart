@@ -7,7 +7,6 @@ import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
-import 'package:aves/widgets/common/action_mixins/vault_aware.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/navigation/drawer/tile.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +19,7 @@ class const CollectionNavTile({
   final Widget? trailing,
   required final Set<CollectionFilter?>? filters,
   required final bool Function() isSelected,
-}) extends StatelessWidget with FeedbackMixin, VaultAwareMixin {
+}) extends StatelessWidget with FeedbackMixin {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -51,9 +50,6 @@ class const CollectionNavTile({
 
   Future<void> _goToCollection(BuildContext context) async {
     final routeFilters = {...?filters?.nonNulls};
-    for (final filter in routeFilters) {
-      if (!await unlockFilter(context, filter)) return;
-    }
 
     Navigator.maybeOf(context)?.pop();
     CollectionPage.goToTopLevel(

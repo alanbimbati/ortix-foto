@@ -10,6 +10,10 @@ class SettingKeys {
     recentSettingKeysKey,
     recentDestinationAlbumsKey,
     recentTagsKey,
+    // spiegazioni già date
+    moveExplainedKey,
+    syncMoveExplainedKey,
+    mediaManagementOfferedKey,
     // debug
     debugCatalogConcurrentTaskMaxKey,
     debugShowViewerTilesKey,
@@ -64,8 +68,6 @@ class SettingKeys {
   static const homeCustomCollectionKey = 'home_custom_collection';
   static const homeCustomExplorerPathKey = 'home_custom_explorer_path';
   static const confirmCreateVaultKey = 'confirm_create_vault';
-  static const confirmDeleteForeverKey = 'confirm_delete_forever';
-  static const confirmMoveToBinKey = 'confirm_move_to_bin';
   static const confirmAfterMoveToBinKey = 'confirm_after_move_to_bin';
   static const drawerTypeBookmarksKey = 'drawer_type_bookmarks';
   static const drawerAlbumBookmarksKey = 'drawer_album_bookmarks';
@@ -85,7 +87,6 @@ class SettingKeys {
   static const showThumbnailHdrKey = 'show_thumbnail_hdr';
   static const thumbnailLocationIconKey = 'thumbnail_location_icon';
   static const thumbnailTagIconKey = 'thumbnail_tag_icon';
-  static const thumbnailCredentialValidityKey = 'thumbnail_credential_validity';
   static const showThumbnailFormatKey = 'show_thumbnail_format';
   static const showThumbnailMotionPhotoKey = 'show_thumbnail_motion_photo';
   static const showThumbnailRatingKey = 'show_thumbnail_rating';
@@ -108,6 +109,11 @@ class SettingKeys {
   static const albumGroupsKey = 'album_groups';
   static const tagGroupsKey = 'tag_groups';
   static const pinnedFiltersKey = 'pinned_filters';
+  static const extraFoldersKey = 'ortix_extra_folders';
+  static const confirmEveryMoveKey = 'ortix_confirm_every_move';
+  static const moveExplainedKey = 'ortix_move_explained';
+  static const syncMoveExplainedKey = 'ortix_sync_move_explained';
+  static const mediaManagementOfferedKey = 'ortix_media_management_offered';
   static const hiddenFiltersKey = 'hidden_filters';
   static const deactivatedHiddenFiltersKey = 'deactivated_hidden_filters';
   static const showTitleQueryPrefixKey = 'show_title_query_';

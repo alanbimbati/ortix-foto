@@ -3,13 +3,9 @@ import 'dart:ui';
 
 import 'package:aves/model/viewer/view_state.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/editor/transform/controller.dart';
-import 'package:aves/widgets/editor/transform/transformation.dart';
 import 'package:aves/widgets/viewer/overlay/top/top.dart';
-import 'package:aves_utils/aves_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 class Minimap extends StatelessWidget {
   final ValueNotifier<ViewState> viewStateNotifier;
@@ -28,24 +24,17 @@ class Minimap extends StatelessWidget {
           final viewportSize = viewState.viewportSize;
           final contentSize = viewState.contentSize;
           if (viewportSize == null || contentSize == null) return const SizedBox();
-          return StreamBuilder<Transformation?>(
-            stream: context.select<TransformController?, Stream<Transformation?>>((v) => v?.transformationStream ?? Stream.value(null)),
-            builder: (context, snapshot) {
-              final transformation = snapshot.data;
-              return CustomPaint(
+          return CustomPaint(
                 painter: _MinimapPainter(
                   viewportSize: viewportSize,
                   contentSize: contentSize,
                   viewCenterOffset: viewState.position,
                   viewScale: viewState.scale!,
                   alignmentX: context.isRtl ? 1 : 0,
-                  transformation: transformation,
                   minimapBorderColor: ViewerTopOverlay.componentBorderColor,
                 ),
                 size: const Size.square(ViewerTopOverlay.componentDimension),
               );
-            },
-          );
         },
       ),
     );
@@ -56,7 +45,6 @@ class _MinimapPainter extends CustomPainter {
   final Size contentSize, viewportSize;
   final Offset viewCenterOffset;
   final double viewScale, alignmentX;
-  final Transformation? transformation;
   final Color minimapBorderColor;
 
   late final Paint fill, minimapStroke, viewportStroke;
@@ -67,7 +55,6 @@ class _MinimapPainter extends CustomPainter {
     required this.viewCenterOffset,
     required this.viewScale,
     required this.alignmentX,
-    this.transformation,
     this.minimapBorderColor = Colors.white,
   }) {
     fill = Paint()
@@ -109,33 +96,11 @@ class _MinimapPainter extends CustomPainter {
 
     canvas.translate(lerpDouble(0, size.width - contentRect.width, alignmentX)!, 0);
 
-    Matrix4? transformMatrix;
-    if (transformation != null) {
-      final viewportCenter = viewportRect.center;
-      final transformOrigin = viewportCenter;
-      transformMatrix = Matrix4.identity()
-        ..translateByDouble(transformOrigin.dx, transformOrigin.dy, 0, 1)
-        ..multiply(transformation!.matrix)
-        ..translateByDouble(-transformOrigin.dx, -transformOrigin.dy, 0, 1);
-      final transViewportCenter = transformMatrix.transformOffset(viewportCenter);
-      final transContentCenter = transformMatrix.transformOffset(contentRect.center);
-
-      final minimapTranslation = size / 2 + (transViewportCenter - transContentCenter - viewportCenter);
-      canvas.translate(minimapTranslation.width, minimapTranslation.height);
-    } else {
       canvas.translate((contentRect.width - size.width) / 2, (contentRect.height - size.height) / 2);
-    }
 
     canvas.drawRect(viewportRect, fill);
 
-    if (transformMatrix != null) {
-      canvas.transform(transformMatrix.storage);
       _drawContentRect(canvas, contentRect);
-      transformMatrix.invert();
-      canvas.transform(transformMatrix.storage);
-    } else {
-      _drawContentRect(canvas, contentRect);
-    }
 
     canvas.drawRect(viewportRect, viewportStroke);
   }

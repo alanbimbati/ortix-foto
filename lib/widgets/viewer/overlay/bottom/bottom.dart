@@ -1,4 +1,3 @@
-import 'package:aves/app_mode.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/multipage.dart';
 import 'package:aves/model/entry/extensions/props.dart';
@@ -14,7 +13,6 @@ import 'package:aves/widgets/viewer/overlay/bottom/selection_button.dart';
 import 'package:aves/widgets/viewer/overlay/bottom/thumbnail_preview.dart';
 import 'package:aves/widgets/viewer/overlay/bottom/video/video.dart';
 import 'package:aves/widgets/viewer/overlay/bottom/viewer_buttons.dart';
-import 'package:aves/widgets/viewer/overlay/bottom/wallpaper_buttons.dart';
 import 'package:aves/widgets/viewer/page_entry_builder.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
@@ -150,7 +148,6 @@ class _BottomOverlayContentState extends State<_BottomOverlayContent> {
     final mainEntry = widget.mainEntry;
     final pageEntry = widget.pageEntry;
     final multiPageController = widget.multiPageController;
-    final isWallpaperMode = context.read<ValueNotifier<AppMode>>().value == .setWallpaper;
 
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -182,12 +179,7 @@ class _BottomOverlayContentState extends State<_BottomOverlayContent> {
                     left: viewInsetsPadding.left,
                     right: viewInsetsPadding.right,
                   ),
-                  child: isWallpaperMode
-                      ? WallpaperButtons(
-                          entry: pageEntry,
-                          scale: _buttonScale,
-                        )
-                      : ViewerButtons(
+                  child: ViewerButtons(
                           mainEntry: mainEntry,
                           pageEntry: pageEntry,
                           collection: widget.collection,
@@ -239,7 +231,7 @@ class _BottomOverlayContentState extends State<_BottomOverlayContent> {
                       ],
                     )
                   : viewerButtonRow,
-              if (settings.showOverlayThumbnailPreview && !isWallpaperMode)
+              if (settings.showOverlayThumbnailPreview)
                 FadeTransition(
                   opacity: _thumbnailOpacity,
                   child: ViewerThumbnailPreview(

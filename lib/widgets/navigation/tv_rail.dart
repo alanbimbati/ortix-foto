@@ -11,14 +11,12 @@ import 'package:aves/widgets/about/about_page.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/common/identity/aves_logo.dart';
-import 'package:aves/widgets/debug/app_debug_page.dart';
+import 'package:aves/ortix/logo.dart';
 import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
 import 'package:aves/widgets/navigation/drawer/tile.dart';
 import 'package:aves/widgets/navigation/nav_item.dart';
 import 'package:aves/widgets/settings/settings_page.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -91,7 +89,7 @@ class _TvRailState extends State<TvRail> {
       child: ValueListenableBuilder<bool>(
         valueListenable: _extendedNotifier,
         builder: (context, extended, child) {
-          const logo = AvesLogo(size: 48);
+          const logo = OrtixLogo(size: 48);
           final appName = context.l10n.appName;
           final header = extended
               ? Row(
@@ -186,7 +184,6 @@ class _TvRailState extends State<TvRail> {
       ...[
         SettingsPage.routeName,
         AboutPage.routeName,
-        if (!kReleaseMode) AppDebugPage.routeName,
       ].map(_routeNavEntry),
     ];
     return navEntries;

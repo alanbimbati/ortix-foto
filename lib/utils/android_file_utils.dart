@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:aves/model/app_inventory.dart';
-import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:aves_utils/aves_utils.dart';
@@ -31,7 +30,7 @@ class AndroidFileUtils {
   static const recoveryDir = 'Lost & Found';
   static const trashDirPath = '#trash';
 
-  late final String separator, vaultRoot, primaryStorage;
+  late final String separator, primaryStorage;
   late final String dcimPath, downloadPath, moviesPath, picturesPath, avesVideoCapturesPath;
   late final Set<String> videoCapturesPaths;
   Set<StorageVolume> storageVolumes = {};
@@ -50,11 +49,9 @@ class AndroidFileUtils {
   Future<void> _doInit() async {
     separator = pContext.separator;
     await _initStorageVolumes();
-    vaultRoot = await storageService.getVaultRoot();
     _initPaths();
 
     appInventory.areAppNamesReadyNotifier.addListener(_invalidateAlbumTypeCache);
-    vaults.contentChangeNotifier.addListener(_invalidateAlbumTypeCache);
     _invalidateAlbumTypeCache();
   }
 
@@ -156,8 +153,6 @@ class AndroidFileUtils {
 
   AlbumType getAlbumType(String dirPath) {
     final result = _albumTypeCache.putIfAbsent(dirPath, () {
-      if (vaults.isVault(dirPath)) return AlbumType.vault;
-
       if (isCameraPath(dirPath)) return AlbumType.camera;
       if (isDownloadPath(dirPath)) return AlbumType.download;
       if (isScreenRecordingsPath(dirPath)) return AlbumType.screenRecordings;

@@ -8,7 +8,6 @@ class MissingFilter extends CollectionFilter {
   static const type = 'missing';
 
   static const _date = 'date';
-  static const _fineAddress = 'fine_address';
   static const _title = 'title';
 
   final String metadataType;
@@ -16,7 +15,6 @@ class MissingFilter extends CollectionFilter {
   late final EntryPredicate _test;
 
   static final date = MissingFilter._private(_date);
-  static final fineAddress = MissingFilter._private(_fineAddress);
   static final title = MissingFilter._private(_title);
 
   @override
@@ -27,9 +25,6 @@ class MissingFilter extends CollectionFilter {
       case _date:
         _test = (entry) => !entry.isDated;
         _icon = AIcons.dateUndated;
-      case _fineAddress:
-        _test = (entry) => entry.hasGps && !entry.hasFineAddress;
-        _icon = AIcons.locationUnlocated;
       case _title:
         _test = (entry) => (entry.catalogMetadata?.xmpTitle ?? '').isEmpty;
         _icon = AIcons.descriptionUntitled;
@@ -64,7 +59,6 @@ class MissingFilter extends CollectionFilter {
     final l10n = context.l10n;
     return switch (metadataType) {
       _date => l10n.filterNoDateLabel,
-      _fineAddress => l10n.filterNoAddressLabel,
       _title => l10n.filterNoTitleLabel,
       _ => metadataType,
     };

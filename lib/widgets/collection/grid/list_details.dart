@@ -93,7 +93,7 @@ class const EntryListDetails({
   }
 
   Widget _buildLocationRow(BuildContext context, TextStyle style) {
-    final location = entry.hasAddress ? entry.shortAddress : settings.coordinateFormat.format(context, entry.latLng!);
+    final location = settings.coordinateFormat.format(context, entry.latLng!);
 
     return _buildRow(
       [_buildIconSpan(AIcons.location), TextSpan(text: location)],

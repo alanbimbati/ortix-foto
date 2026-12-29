@@ -1,11 +1,17 @@
 package deckers.thibault.aves.channel.calls
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import android.util.Log
+import androidx.core.net.toUri
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safe
 import deckers.thibault.aves.storage.PermissionManager
 import deckers.thibault.aves.storage.StorageUtils.ensureTrailingSeparator
 import deckers.thibault.aves.storage.apis.MediaStorePermissions
 import deckers.thibault.aves.storage.apis.SafPermissions
+import deckers.thibault.aves.utils.LogUtils
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
@@ -24,6 +30,8 @@ class StoragePermissionHandler(private val context: Context) : MethodCallHandler
             "getSafGrantedDirectories" -> ioScope.launch { safe(call, result, ::getSafGrantedDirectories) }
             "revokeSafDirectoryAccess" -> safe(call, result, ::revokeSafDirectoryAccess)
             "canRequestMediaStoreBulkAccess" -> safe(call, result, ::canRequestMediaStoreBulkAccess)
+            "getMediaManagement" -> safe(call, result, ::getMediaManagement)
+            "openMediaManagementSettings" -> safe(call, result, ::openMediaManagementSettings)
             else -> result.notImplemented()
         }
     }
@@ -83,7 +91,31 @@ class StoragePermissionHandler(private val context: Context) : MethodCallHandler
         result.success(MediaStorePermissions.canRequestBulkAccess())
     }
 
+    // `null` se questa versione di Android non prevede il permesso
+    private fun getMediaManagement(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
+        result.success(if (MediaStorePermissions.canRequestMediaManagement()) MediaStorePermissions.isMediaManagementGranted(context) else null)
+    }
+
+    private fun openMediaManagementSettings(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            result.success(false)
+            return
+        }
+        val intent = Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, "package:${context.packageName}".toUri())
+        result.success(
+            try {
+                context.startActivity(intent)
+                true
+            } catch (ex: Exception) {
+                // schermata assente su alcuni telefoni
+                Log.w(LOG_TAG, "failed to open media management settings", ex)
+                false
+            }
+        )
+    }
+
     companion object {
+        private val LOG_TAG = LogUtils.createTag<StoragePermissionHandler>()
         const val CHANNEL = "deckers.thibault/aves/storage_permission"
     }
 }

@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.get
-import com.google.android.material.math.MathUtils.lerp
 import java.lang.Math.clamp
 import kotlin.math.exp
 import kotlin.math.ln
@@ -81,3 +80,5 @@ object GainmapUtils {
         return applyGainmapToPixel
     }
 }
+
+private fun lerp(start: Float, stop: Float, amount: Float): Float = (1 - amount) * start + amount * stop

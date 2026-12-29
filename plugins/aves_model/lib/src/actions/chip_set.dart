@@ -8,11 +8,7 @@ enum ChipSetAction {
   toggleTitleSearch,
   createGroup,
   createAlbum,
-  createVault,
   // browsing or selecting
-  map,
-  slideshow,
-  stats,
   // selecting (single/multiple filters)
   delete,
   remove,
@@ -20,13 +16,10 @@ enum ChipSetAction {
   pin,
   unpin,
   group,
-  lockVault,
-  showCountryStates,
   showCollection,
   // selecting (single filter)
   rename,
   setCover,
-  configureVault,
 }
 
 class ChipSetActions {
@@ -49,7 +42,6 @@ class ChipSetActions {
   // `null` items are converted to dividers
   static const appBarTvItemSelecting = <ChipSetAction?>[
     .showCollection,
-    .showCountryStates,
     .setCover,
     .pin,
     .unpin,
@@ -61,7 +53,6 @@ class ChipSetActions {
   // `null` items are converted to dividers
   static const bottomBarSelecting = <ChipSetAction?>[
     .showCollection,
-    .showCountryStates,
     .setCover,
     .pin,
     .unpin,
@@ -72,19 +63,13 @@ class ChipSetActions {
     .remove,
     .rename,
     null,
-    .configureVault,
-    .lockVault,
   ];
 
   static const _contextBrowsing = <ChipSetAction>[
-    .map,
-    .slideshow,
-    .stats,
   ];
 
   static const _filterCreation = <ChipSetAction>[
     .createAlbum,
-    .createVault,
   ];
 
   static const browsingQuickActions = <ChipSetAction>[

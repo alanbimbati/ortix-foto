@@ -6,7 +6,6 @@ import 'package:aves/model/entry/extensions/favourites.dart';
 import 'package:aves/model/entry/extensions/multipage.dart';
 import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/model/settings/settings.dart';
-import 'package:aves/services/media/enums.dart';
 import 'package:aves/widgets/common/identity/icons/overlay.dart';
 import 'package:aves/widgets/common/identity/icons/textful.dart';
 import 'package:aves/widgets/common/identity/icons/textless.dart';
@@ -45,7 +44,6 @@ class const GridTheme({
           showHdr: settings.showThumbnailHdr,
           locationIcon: showLocation ? settings.thumbnailLocationIcon : .none,
           tagIcon: settings.thumbnailTagIcon,
-          credentialValidityLevels: settings.thumbnailCredentialValidity,
           showFormat: settings.showThumbnailFormat,
           showMotionPhoto: settings.showThumbnailMotionPhoto,
           showRating: settings.showThumbnailRating,
@@ -79,7 +77,6 @@ class GridThemeData({
   required final bool showHdr,
   required ThumbnailOverlayLocationIcon locationIcon,
   required ThumbnailOverlayTagIcon tagIcon,
-  required final Set<C2paValidity> credentialValidityLevels,
   required final bool showFormat,
   required final bool showMotionPhoto,
   required final bool showRating,
@@ -106,9 +103,7 @@ class GridThemeData({
   List<Widget> _defaultIconBuilder(BuildContext context, AvesEntry entry) {
     final located = entry.hasGps;
     final tagged = entry.tags.isNotEmpty;
-    final c2paValidity = entry.c2paValidity;
     return [
-      if (credentialValidityLevels.contains(c2paValidity)) CredentialValidityIcon(validity: c2paValidity),
       if (showFavourite && entry.isFavourite) const FavouriteIcon(),
       if (showTagged && tagged) TagIcon.tagged(),
       if (showUntagged && !tagged) TagIcon.untagged(),
@@ -131,7 +126,7 @@ class GridThemeData({
       if (showMotionPhoto && entry.isMotionPhoto) const MotionPhotoIcon(),
       if (entry.isStack) StackIcon(entry: entry),
       if (showFormat) MimeIcon(mimeType: entry.mimeType),
-      if (showTrash && entry.trashed) TrashIcon(trashDaysLeft: entry.trashDaysLeft),
+      if (showTrash && entry.trashed) const TrashIcon(),
     ];
   }
 }

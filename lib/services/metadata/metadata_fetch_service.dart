@@ -3,8 +3,6 @@ import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/keys.dart';
 import 'package:aves/model/entry/extensions/multipage.dart';
 import 'package:aves/model/entry/extensions/props.dart';
-import 'package:aves/model/media/geotiff.dart';
-import 'package:aves/model/media/panorama.dart';
 import 'package:aves/model/metadata/overlay.dart';
 import 'package:aves/model/multipage.dart';
 import 'package:aves/services/common/channel.dart';
@@ -17,8 +15,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 abstract class MetadataFetchService {
-  Future<Map> getContentCredentials(AvesEntry entry);
-
   // returns Map<Map<Key, Value>> (map of directories, each directory being a map of metadata label and value description)
   Future<Map> getAllMetadata(AvesEntry entry);
 
@@ -26,11 +22,7 @@ abstract class MetadataFetchService {
 
   Future<OverlayMetadata> getOverlayMetadata(AvesEntry entry, Set<MetadataSyntheticField> fields);
 
-  Future<GeoTiffInfo?> getGeoTiffInfo(AvesEntry entry);
-
   Future<MultiPageInfo?> getMultiPageInfo(AvesEntry entry);
-
-  Future<PanoramaInfo?> getPanoramaInfo(AvesEntry entry);
 
   Future<List<Map<String, dynamic>>?> getIptc(AvesEntry entry);
 
@@ -47,19 +39,6 @@ abstract class MetadataFetchService {
 
 class PlatformMetadataFetchService implements MetadataFetchService {
   static const _channel = AvesMethodChannel(AvesChannels.metadataFetch);
-
-  @override
-  Future<Map> getContentCredentials(AvesEntry entry) async {
-    try {
-      final result = await _channel.invokeMethod('getContentCredentials', <String, Object?>{
-        ...entry.toPlatformContentAddress(),
-      });
-      if (result != null) return result as Map;
-    } on PlatformException catch (e, stack) {
-      await _processPlatformException(entry, e, stack);
-    }
-    return {};
-  }
 
   @override
   Future<Map> getAllMetadata(AvesEntry entry) async {
@@ -100,7 +79,6 @@ class PlatformMetadataFetchService implements MetadataFetchService {
         // \ 'isMotionPhoto': jpeg/heic with trailing video
         // \ 'isHdr': image/video
         // \ 'isSlowMotion': video with different capture/playback rates
-        // \ 'c2paValidity': present/valid/trusted states of embedded C2PA credentials
         // 'latitude': latitude (double)
         // 'longitude': longitude (double)
         // 'rating': rating in [-1,5] (int)
@@ -150,19 +128,6 @@ class PlatformMetadataFetchService implements MetadataFetchService {
   }
 
   @override
-  Future<GeoTiffInfo?> getGeoTiffInfo(AvesEntry entry) async {
-    try {
-      final result = await _channel.invokeMethod('getGeoTiffInfo', <String, Object?>{
-        ...entry.toPlatformContentAddress(),
-      }) as Map;
-      return GeoTiffInfo.fromMap(result);
-    } on PlatformException catch (e, stack) {
-      await _processPlatformException(entry, e, stack);
-    }
-    return null;
-  }
-
-  @override
   Future<MultiPageInfo?> getMultiPageInfo(AvesEntry entry) async {
     try {
       final result = await _channel.invokeMethod('getMultiPageInfo', <String, Object?>{
@@ -182,22 +147,6 @@ class PlatformMetadataFetchService implements MetadataFetchService {
       if (e.code != 'getMultiPageInfo-empty') {
         await _processPlatformException(entry, e, stack);
       }
-    }
-    return null;
-  }
-
-  @override
-  Future<PanoramaInfo?> getPanoramaInfo(AvesEntry entry) async {
-    try {
-      // returns map with values for:
-      // 'croppedAreaLeft' (int), 'croppedAreaTop' (int), 'croppedAreaWidth' (int), 'croppedAreaHeight' (int),
-      // 'fullPanoWidth' (int), 'fullPanoHeight' (int)
-      final result = await _channel.invokeMethod('getPanoramaInfo', <String, Object?>{
-        ...entry.toPlatformContentAddress(),
-      }) as Map;
-      return PanoramaInfo.fromMap(result);
-    } on PlatformException catch (e, stack) {
-      await _processPlatformException(entry, e, stack);
     }
     return null;
   }

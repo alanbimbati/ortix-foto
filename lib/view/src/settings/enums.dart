@@ -1,6 +1,5 @@
 import 'package:aves/locale/aves_locale.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves_map/aves_map.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:flutter/widgets.dart';
 
@@ -46,10 +45,6 @@ extension ExtraCalendarView on ACalendar {
     final l10n = context.l10n;
     return switch (this) {
       .gregorian => l10n.calendarGregorian,
-      .hijriTbla => l10n.calendarHijriTabular,
-      .hijriUmalqura => l10n.calendarHijriUmalqura,
-      .persian => l10n.calendarPersian,
-      _ => name,
     };
   }
 }
@@ -73,22 +68,6 @@ extension ExtraDisplayRefreshRateModeView on DisplayRefreshRateMode {
       .highest => l10n.displayRefreshRatePreferHighest,
       .lowest => l10n.displayRefreshRatePreferLowest,
     };
-  }
-}
-
-extension ExtraEntryMapStyleView on EntryMapStyle {
-  String getName(BuildContext context) {
-    final l10n = context.l10n;
-    if (this == EntryMapStyles.googleNormal) return l10n.mapStyleGoogleNormal;
-    if (this == EntryMapStyles.googleHybrid) return l10n.mapStyleGoogleHybrid;
-    if (this == EntryMapStyles.googleTerrain) return l10n.mapStyleGoogleTerrain;
-    if (this == EntryMapStyles.osmLiberty) return l10n.mapStyleOsmLiberty;
-    if (this == EntryMapStyles.openTopoMap) return l10n.mapStyleOpenTopoMap;
-    if (this == EntryMapStyles.osmHot) return l10n.mapStyleOsmHot;
-    if (this == EntryMapStyles.stamenWatercolor) return l10n.mapStyleStamenWatercolor;
-    final _name = name;
-    if (_name != null) return _name;
-    throw Exception('Name is undefined for map style=$this');
   }
 }
 
@@ -123,17 +102,6 @@ extension ExtraMaxBrightnessView on MaxBrightness {
       .never => l10n.maxBrightnessNever,
       .viewerOnly => l10n.keepScreenOnViewerOnly,
       .always => l10n.maxBrightnessAlways,
-    };
-  }
-}
-
-extension ExtraSlideshowVideoPlaybackView on SlideshowVideoPlayback {
-  String getName(BuildContext context) {
-    final l10n = context.l10n;
-    return switch (this) {
-      .skip => l10n.videoPlaybackSkip,
-      .playMuted => l10n.videoPlaybackMuted,
-      .playWithSound => l10n.videoPlaybackWithSound,
     };
   }
 }
@@ -248,24 +216,3 @@ extension ExtraViewerTransitionView on ViewerTransition {
   }
 }
 
-extension ExtraWidgetDisplayedItemView on WidgetDisplayedItem {
-  String getName(BuildContext context) {
-    final l10n = context.l10n;
-    return switch (this) {
-      .random => l10n.widgetDisplayedItemRandom,
-      .mostRecent => l10n.widgetDisplayedItemMostRecent,
-    };
-  }
-}
-
-extension ExtraWidgetOpenPageView on WidgetOpenPage {
-  String getName(BuildContext context) {
-    final l10n = context.l10n;
-    return switch (this) {
-      .home => l10n.widgetOpenPageHome,
-      .collection => l10n.widgetOpenPageCollection,
-      .viewer => l10n.widgetOpenPageViewer,
-      .updateWidget => l10n.widgetTapUpdateWidget,
-    };
-  }
-}

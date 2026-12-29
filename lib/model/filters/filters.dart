@@ -11,13 +11,11 @@ import 'package:aves/model/filters/coordinate.dart';
 import 'package:aves/model/filters/covered/location.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/covered/tag.dart';
-import 'package:aves/model/filters/credentials.dart';
 import 'package:aves/model/filters/date.dart';
 import 'package:aves/model/filters/favourite.dart';
 import 'package:aves/model/filters/mime.dart';
 import 'package:aves/model/filters/missing.dart';
 import 'package:aves/model/filters/path.dart';
-import 'package:aves/model/filters/placeholder.dart';
 import 'package:aves/model/filters/query.dart';
 import 'package:aves/model/filters/rating.dart';
 import 'package:aves/model/filters/recent.dart';
@@ -53,7 +51,6 @@ abstract class CollectionFilter extends Equatable implements Comparable<Collecti
     RatingFilter.type,
     TagFilter.type,
     AspectRatioFilter.type,
-    ContentCredentialsFilter.type,
     MissingFilter.type,
     PathFilter.type,
   ];
@@ -71,8 +68,6 @@ abstract class CollectionFilter extends Equatable implements Comparable<Collecti
         return TagGroupFilter.fromMap(jsonMap);
       case AspectRatioFilter.type:
         return AspectRatioFilter.fromMap(jsonMap);
-      case ContentCredentialsFilter.type:
-        return ContentCredentialsFilter.fromMap(jsonMap);
       case CoordinateFilter.type:
         return CoordinateFilter.fromMap(jsonMap);
       case DateFilter.type:
@@ -93,8 +88,6 @@ abstract class CollectionFilter extends Equatable implements Comparable<Collecti
         return SetOrFilter.fromMap(jsonMap);
       case PathFilter.type:
         return PathFilter.fromMap(jsonMap);
-      case PlaceholderFilter.type:
-        return PlaceholderFilter.fromMap(jsonMap);
       case QueryFilter.type:
         return QueryFilter.fromMap(jsonMap);
       case RatingFilter.type:

@@ -4,7 +4,6 @@ extension ExtraMetadataTypeView on MetadataType {
   // match `metadata-extractor` directory names
   String getText() {
     return switch (this) {
-      .c2pa => 'C2PA',
       .comment => 'Comment',
       .exif => 'Exif',
       .iccProfile => 'ICC Profile',

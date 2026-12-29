@@ -10,7 +10,7 @@ import 'package:aves/model/grouping/common.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/analysis_controller.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/vaults/vaults.dart';
+import 'package:aves/ortix/folder_filter.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/utils/android_file_utils.dart';
@@ -60,7 +60,6 @@ class MediaStoreSource extends CollectionSource {
     final stopwatch = Stopwatch()..start();
     state = SourceState.loading;
     await localMediaDb.init();
-    await vaults.init();
     await favourites.init();
     albumGrouping.init();
     albumGrouping.setGroups(settings.albumGroups);
@@ -109,10 +108,6 @@ class MediaStoreSource extends CollectionSource {
     final knownEntries = await localMediaDb.loadEntries(origin: EntryOrigins.mediaStoreContent, directory: scopeDirectory);
     final knownLiveEntries = knownEntries.where((entry) => !entry.trashed).toSet();
     final isLargeCollection = knownEntries.length > 120000;
-    if (isLargeCollection && settings.isErrorReportingAllowed) {
-      // disable error reporting for large collections, to prevent noisy OOM reports
-      settings.isErrorReportingAllowed = false;
-    }
     unawaited(reportService.setCustomKey('is_large_collection', isLargeCollection));
     unawaited(reportService.log('$runtimeType found ${knownEntries.length} known entries'));
 
@@ -136,16 +131,12 @@ class MediaStoreSource extends CollectionSource {
     // so that it is more reactive when picking an album in view mode
     notifyAlbumsChanged();
 
-    await _loadVaultEntries(scopeDirectory);
-
     debugPrint('$runtimeType load ${stopwatch.elapsed} load metadata');
     if (scopeDirectory != null) {
       final ids = knownLiveEntries.map((entry) => entry.id).toSet();
       await loadCatalogMetadata(ids: ids);
-      await loadAddresses(ids: ids);
     } else {
       await loadCatalogMetadata();
-      await loadAddresses();
 
       // trash
       await loadTrashDetails();
@@ -261,7 +252,7 @@ class MediaStoreSource extends CollectionSource {
             Set<AvesEntry>? analysisEntries;
             final analysisIds = analysisController?.entryIds;
             if (analysisIds != null) {
-              // not only visible entries, as hidden and vault items may be analyzed
+              // not only visible entries, as hidden items may be analyzed
               analysisEntries = allEntries.where((entry) => analysisIds.contains(entry.id)).toSet();
             }
             await analyze(analysisController, entries: analysisEntries);
@@ -303,7 +294,7 @@ class MediaStoreSource extends CollectionSource {
     );
 
     // clean up obsolete entries
-    final obsoleteContentIds = (await mediaStoreService.checkObsoleteContentIds(changedUriByContentId.keys.toList())).toSet();
+    final obsoleteContentIds = (await mediaStoreService.checkObsoleteContentIds(changedUriByContentId.keys.toList(), anywhere: true)).toSet();
     final obsoleteUris = obsoleteContentIds.map((contentId) => changedUriByContentId[contentId]).nonNulls.toSet();
     await removeEntries(obsoleteUris, includeTrash: false);
     obsoleteContentIds.forEach(changedUriByContentId.remove);
@@ -312,11 +303,20 @@ class MediaStoreSource extends CollectionSource {
     final tempUris = <String>{};
     final newEntries = <AvesEntry>{}, entriesToRefresh = <AvesEntry>{};
     final existingDirectories = <String>{};
+    final folderFilter = FolderFilter.current();
     for (final kv in changedUriByContentId.entries) {
       final contentId = kv.key;
       final uri = kv.value;
       final sourceEntry = await mediaFetchService.getEntry(uri, null);
       if (sourceEntry != null) {
+        // ciò che sta fuori dalle cartelle scelte non entra, e ciò che ne è uscito se ne va
+        final sourcePath = sourceEntry.path;
+        if (androidFileUtils.getStorageVolume(sourcePath) != null && !folderFilter.accepts(sourcePath)) {
+          sourceEntry.dispose();
+          await removeEntries(allEntries.where((entry) => entry.contentId == contentId && !entry.trashed).map((entry) => entry.uri).toSet(), includeTrash: false);
+          continue;
+        }
+
         var isSourceEntryUsed = false;
         final existingEntry = allEntries.firstWhereOrNull((entry) => entry.contentId == contentId);
         // compare paths because some apps move files without updating their `last modified date`
@@ -346,13 +346,6 @@ class MediaStoreSource extends CollectionSource {
         }
       }
     }
-
-    await _refreshVaultEntries(
-      changedUris: changedUris.where(vaults.isVaultEntryUri).toSet(),
-      newEntries: newEntries,
-      entriesToRefresh: entriesToRefresh,
-      existingDirectories: existingDirectories,
-    );
 
     invalidateAlbumFilterSummary(directories: existingDirectories);
 
@@ -419,39 +412,5 @@ class MediaStoreSource extends CollectionSource {
 
   Future<void> updateGeneration() async {
     _lastGenerationByVolume = await mediaStoreService.getGenerationByVolume();
-  }
-
-  // vault
-
-  Future<void> _loadVaultEntries(String? directory) async {
-    addEntries(await localMediaDb.loadEntries(origin: EntryOrigins.vault, directory: directory));
-  }
-
-  Future<void> _refreshVaultEntries({
-    required Set<String> changedUris,
-    required Set<AvesEntry> newEntries,
-    required Set<AvesEntry> entriesToRefresh,
-    required Set<String> existingDirectories,
-  }) async {
-    for (final uri in changedUris) {
-      final existingEntry = allEntries.firstWhereOrNull((entry) => entry.uri == uri);
-      if (existingEntry != null) {
-        entriesToRefresh.add(existingEntry);
-        final existingDirectory = existingEntry.directory;
-        if (existingDirectory != null) {
-          existingDirectories.add(existingDirectory);
-        }
-      } else {
-        final sourceEntry = await mediaFetchService.getEntry(uri, null, allowUnsized: true);
-        if (sourceEntry != null) {
-          newEntries.add(
-            sourceEntry.copyWith(
-              id: localMediaDb.nextId,
-              origin: EntryOrigins.vault,
-            ),
-          );
-        }
-      }
-    }
   }
 }

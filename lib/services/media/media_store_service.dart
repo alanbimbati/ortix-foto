@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:aves/model/entry/entry.dart';
+import 'package:aves/ortix/folder_filter.dart';
 import 'package:aves/services/common/channel.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:flutter/services.dart';
 
 abstract class MediaStoreService {
-  Future<List<int>> checkObsoleteContentIds(List<int?> knownContentIds);
+  // con [anywhere] conta anche ciò che sta fuori dalle cartelle mostrate
+  Future<List<int>> checkObsoleteContentIds(List<int?> knownContentIds, {bool anywhere = false});
 
   Future<List<int>> checkObsoletePaths(Map<int?, String?> knownPathById);
 
@@ -17,6 +19,9 @@ abstract class MediaStoreService {
   // knownEntries: map of contentId -> dateModifiedMillis
   Stream<AvesEntry> getEntries(Map<int?, int?> knownEntries, {String? directory});
 
+  // cartelle con foto o video fuori da [roots], con il numero di elementi
+  Future<Map<String, int>> getOtherFolders(List<String> roots);
+
   // returns media URI
   Future<Uri?> scanFile(String path, String mimeType);
 }
@@ -26,10 +31,11 @@ class PlatformMediaStoreService implements MediaStoreService {
   static final _stream = AvesStreamsChannel('deckers.thibault/aves/media_store_stream');
 
   @override
-  Future<List<int>> checkObsoleteContentIds(List<int?> knownContentIds) async {
+  Future<List<int>> checkObsoleteContentIds(List<int?> knownContentIds, {bool anywhere = false}) async {
     try {
       final result = await _platform.invokeMethod('checkObsoleteContentIds', <String, Object?>{
         'knownContentIds': knownContentIds,
+        'roots': anywhere ? FolderFilter.anywhere : FolderFilter.current().roots,
       });
       return (result as List).cast<int>();
     } on PlatformException catch (e, stack) {
@@ -43,6 +49,7 @@ class PlatformMediaStoreService implements MediaStoreService {
     try {
       final result = await _platform.invokeMethod('checkObsoletePaths', <String, Object?>{
         'knownPathById': knownPathById,
+        'roots': FolderFilter.current().roots,
       });
       return (result as List).cast<int>();
     } on PlatformException catch (e, stack) {
@@ -56,6 +63,7 @@ class PlatformMediaStoreService implements MediaStoreService {
     try {
       final result = await _platform.invokeMethod('getChangedUris', <String, Object?>{
         'sinceGenerationByVolume': sinceGenerationByVolume,
+        'roots': FolderFilter.current().roots,
       });
       return (result as List).cast<String>();
     } on PlatformException catch (e, stack) {
@@ -82,6 +90,7 @@ class PlatformMediaStoreService implements MediaStoreService {
           .receiveBroadcastStream(<String, Object?>{
             'knownEntries': knownEntries,
             'directory': directory,
+            'roots': FolderFilter.current().roots,
           })
           .where((event) => event is Map)
           .map((event) {
@@ -93,6 +102,19 @@ class PlatformMediaStoreService implements MediaStoreService {
       reportService.recordError(e, stack);
       return Stream.error(e);
     }
+  }
+
+  @override
+  Future<Map<String, int>> getOtherFolders(List<String> roots) async {
+    try {
+      final result = await _platform.invokeMethod('getOtherFolders', <String, Object?>{
+        'roots': roots,
+      });
+      return (result as Map).cast<String, int>();
+    } on PlatformException catch (e, stack) {
+      await reportService.recordError(e, stack);
+    }
+    return {};
   }
 
   // returns media URI

@@ -13,19 +13,14 @@ class OverlayLocationRow extends AnimatedWidget {
   new({
     super.key,
     required this.entry,
-  }) : super(listenable: entry.addressChangeNotifier);
+  }) : super(listenable: entry.metadataChangeNotifier);
 
   @override
   Widget build(BuildContext context) {
     String? location;
-    if (entry.hasAddress) {
-      location = entry.shortAddress;
-    }
-    if (location == null || location.isEmpty) {
-      final latLng = entry.latLng;
-      if (latLng != null) {
-        location = settings.coordinateFormat.format(context, latLng);
-      }
+    final latLng = entry.latLng;
+    if (latLng != null) {
+      location = settings.coordinateFormat.format(context, latLng);
     }
     return Row(
       children: [

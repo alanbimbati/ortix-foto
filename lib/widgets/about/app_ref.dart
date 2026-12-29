@@ -4,7 +4,8 @@ import 'package:aves/theme/styles.dart';
 import 'package:aves/widgets/about/policy_page.dart';
 import 'package:aves/widgets/common/basic/link_chip.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/common/identity/aves_logo.dart';
+import 'package:aves/ortix/logo.dart';
+import 'package:aves/ortix/testi.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppReference extends StatelessWidget {
@@ -26,6 +27,17 @@ class AppReference extends StatelessWidget {
             crossAxisAlignment: .center,
             children: AppReference.buildLinks(context),
           ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              t(
+                context,
+                'Ortix Foto è una versione modificata e più piccola di Aves.\nCopyright © 2020 Thibault Deckers e contributori. Tutti i diritti riservati.\nLicenza BSD a 3 clausole. L\'autore di Aves non è legato a Ortix Foto e non la sostiene.',
+                'Ortix Foto is a modified, smaller version of Aves.\nCopyright © 2020 Thibault Deckers and contributors. All rights reserved.\nBSD 3-Clause licence. The author of Aves is not affiliated with Ortix Foto and does not endorse it.',
+              ),
+              textAlign: .center,
+            ),
+          ),
         ],
       ),
     );
@@ -44,7 +56,7 @@ class AppReference extends StatelessWidget {
       mainAxisSize: .min,
       spacing: 8,
       children: [
-        AvesLogo(
+        OrtixLogo(
           size: textScaler.scale(fontSize) * 1.3,
         ),
         Text(
@@ -67,7 +79,7 @@ class AppReference extends StatelessWidget {
           AIcons.github,
           size: 24,
         ),
-        text: 'GitHub',
+        text: 'Aves',
         urlString: AppReference.avesGithub,
       ),
       LinkChip(
@@ -76,7 +88,7 @@ class AppReference extends StatelessWidget {
           size: 22,
         ),
         text: l10n.aboutLinkLicense,
-        urlString: '${AppReference.avesGithub}/blob/main/LICENSE',
+        onTap: () => showLicensePage(context: context, applicationName: l10n.appName, applicationVersion: device.packageVersion),
       ),
       LinkChip(
         leading: const Icon(

@@ -3,8 +3,6 @@ import 'package:aves_model/aves_model.dart';
 extension ExtraMetadataTypeConvert on MetadataType {
   String get toPlatform {
     switch (this) {
-      case .c2pa:
-        return 'c2pa';
       case .comment:
         return 'comment';
       case .exif:

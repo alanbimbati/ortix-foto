@@ -12,9 +12,6 @@ enum EntrySetAction {
   setHome,
   emptyBin,
   // browsing or selecting
-  map,
-  slideshow,
-  stats,
   // selecting
   rescan,
   share,
@@ -27,7 +24,6 @@ enum EntrySetAction {
   // selecting / export
   convert,
   copyToClipboard,
-  exportGpx,
   // selecting / edit
   rotateCCW,
   rotateCW,
@@ -84,9 +80,6 @@ class EntrySetActions {
   ];
 
   static const _contextBrowsing = <EntrySetAction>[
-    .map,
-    .slideshow,
-    .stats,
   ];
 
   static const _filterExport = <EntrySetAction>[
@@ -113,7 +106,6 @@ class EntrySetActions {
   static const mediaExport = <EntrySetAction>[
     .convert,
     .copyToClipboard,
-    .exportGpx,
   ];
 
   static const fab = <EntrySetAction>[

@@ -34,9 +34,6 @@ import deckers.thibault.aves.metadata.MultiPage
 import deckers.thibault.aves.metadata.PixyMetaHelper
 import deckers.thibault.aves.metadata.PixyMetaHelper.extendedXmpDocString
 import deckers.thibault.aves.metadata.PixyMetaHelper.xmpDocString
-import deckers.thibault.aves.metadata.c2pa.C2paReading
-import deckers.thibault.aves.metadata.c2pa.C2paSigning
-import deckers.thibault.aves.metadata.c2pa.C2paValidity
 import deckers.thibault.aves.metadata.metadataextractor.MetadataExtractorHelper
 import deckers.thibault.aves.metadata.metadataextractor.SafeXmpReader
 import deckers.thibault.aves.metadata.xmp.GoogleXMP
@@ -79,14 +76,15 @@ import deckers.thibault.aves.utils.UriUtils.isContentScheme
 import deckers.thibault.aves.utils.UriUtils.isFileScheme
 import deckers.thibault.aves.utils.image.BitmapUtils
 import deckers.thibault.aves.utils.image.BmpWriter
+import it.ortix.foto.CopiaSicura
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
-import java.io.SyncFailedException
 import java.nio.channels.Channels
 import java.util.Date
 import java.util.TimeZone
@@ -130,6 +128,8 @@ abstract class ImageProvider {
         targetDir: String,
         targetNameWithoutExtension: String,
         defaultExtension: String?,
+        // rilegge la copia appena scritta: se lancia un errore, la copia viene tolta
+        verify: ((InputStream?) -> Unit)? = null,
         write: (OutputStream) -> Unit,
     ): String {
         val editionApi = PermissionManager.getStorageEditionApis(
@@ -144,6 +144,7 @@ abstract class ImageProvider {
                 return FileImageProvider.insert(
                     targetDirPath = targetDir,
                     targetFileName = "$targetNameWithoutExtension${extensionFor(mimeType, defaultExtension)}",
+                    verify = verify,
                     write = write,
                 )
             }
@@ -154,6 +155,7 @@ abstract class ImageProvider {
                     mimeType = mimeType,
                     targetDir = targetDir,
                     targetFileName = "$targetNameWithoutExtension${extensionFor(mimeType, defaultExtension)}",
+                    verify = verify,
                     write = write,
                 )
             }
@@ -165,6 +167,7 @@ abstract class ImageProvider {
                     targetDir = targetDir,
                     targetNameWithoutExtension = targetNameWithoutExtension,
                     defaultExtension = defaultExtension,
+                    verify = verify,
                     write = write,
                 )
             }
@@ -177,6 +180,7 @@ abstract class ImageProvider {
         targetDir: String,
         targetNameWithoutExtension: String,
         defaultExtension: String?,
+        verify: ((InputStream?) -> Unit)?,
         write: (OutputStream) -> Unit,
     ): String {
         val targetDirDocFile = StorageUtils.createDirectoryDocIfAbsent(context, targetDir)
@@ -208,6 +212,7 @@ abstract class ImageProvider {
 
         try {
             targetDocFile.openOutputStream().use(write)
+            verify?.invoke(targetDocFile.openInputStream())
         } catch (ex: Exception) {
             // remove empty file
             if (targetDocFile.exists()) {
@@ -489,6 +494,7 @@ abstract class ImageProvider {
             }
         }
 
+        val sourceModifiedMillis = sourceFile?.lastModified() ?: 0L
         val beforeMove = System.nanoTime()
         val effectiveTargetPath = when (moveApi) {
             StorageApi.FILE -> {
@@ -517,24 +523,18 @@ abstract class ImageProvider {
 
             else -> {
                 Log.d(LOG_TAG, "move doc at uri=$sourceUri")
-                // always copy, even for move, then delete if necessary
+                // always copy, even for move, then delete if necessary:
+                // l'originale si elimina solo dopo aver riletto la copia e averla trovata uguale
+                var impronta: CopiaSicura.Impronta? = null
                 val targetPath = createSingle(
                     context = context,
                     mimeType = mimeType,
                     targetDir = targetDirPath,
                     targetNameWithoutExtension = targetNameWithoutExtension,
                     defaultExtension = sourceExtension,
+                    verify = if (copy) null else { input -> CopiaSicura.verifica(input, impronta) },
                 ) { output: OutputStream ->
-                    try {
-                        StorageUtils.openInputStream(context, sourceUri)?.use { input ->
-                            input.copyTo(output)
-                        }
-                    } catch (ex: SyncFailedException) {
-                        // The copied file is synced after writing, but it consistently fails in some cases
-                        // (e.g. copying to SD card on Xiaomi 2201117PG with Android 11).
-                        // It seems this failure can be safely ignored, as the new file is complete.
-                        Log.w(LOG_TAG, "sync failure after copying from uri=$sourceUri, path=$sourcePath to targetDir=$targetDirPath", ex)
-                    }
+                    impronta = CopiaSicura.copia(StorageUtils.openInputStream(context, sourceUri), output)
                 }
 
                 if (!copy) {
@@ -551,6 +551,11 @@ abstract class ImageProvider {
         } ?: throw Exception("failed to get target path")
 
         val afterMove = System.nanoTime()
+        if (moveApi != StorageApi.MEDIA_STORE && sourceModifiedMillis > 0) {
+            // una copia nasce con la data di oggi: le si ridà quella dell'originale
+            val datato = File(effectiveTargetPath).setLastModified(sourceModifiedMillis)
+            Log.d(LOG_TAG, "set last modified date for path=$effectiveTargetPath success=$datato")
+        }
         var targetSizeBytes = 0L
         try {
             targetSizeBytes = getFileSize(effectiveTargetPath)
@@ -879,7 +884,8 @@ abstract class ImageProvider {
         }
     }
 
-    private fun copyMetadata(
+    // usato anche dal ritaglio di Ortix Foto
+    internal fun copyMetadata(
         context: Context,
         sourceMimeType: String,
         sourceUri: Uri,
@@ -922,6 +928,8 @@ abstract class ImageProvider {
             exifData.entries.forEach { [tag, value] ->
                 exifInterface.setAttribute(tag, value)
             }
+            // the target pixels are already upright, so state it instead of leaving the orientation undefined
+            exifInterface.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
 
             try {
                 exifInterface.saveAttributes()
@@ -1676,48 +1684,10 @@ abstract class ImageProvider {
         return baos.toByteArray()
     }
 
-    private fun addC2paManifest(
-        context: Context,
-        contentAddress: ContentAddress,
-        c2paActions: List<String>,
-    ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
-        if (c2paActions.isEmpty()) return
-        val path = contentAddress.path ?: return
-
-        val signedFile: File?
-        try {
-            signedFile = C2paSigning.sign(
-                context = context,
-                contentAddress = contentAddress,
-                title = File(path).name,
-                actions = c2paActions
-            )
-        } catch (ex: Exception) {
-            Log.w(LOG_TAG, "failed to sign $contentAddress", ex)
-            return
-        }
-
-        if (signedFile == null) {
-            Log.w(LOG_TAG, "failed to sign $contentAddress")
-            return
-        }
-
-        val signedContentAddress = ContentAddress(mimeType = contentAddress.mimeType, uri = Uri.fromFile(signedFile), path = signedFile.path, pageId = null)
-        val signedValidity = C2paReading.getValidity(context, signedContentAddress)
-        // would be useless to add an invalid manifest
-        if (!listOf(C2paValidity.VALID, C2paValidity.TRUSTED).contains(signedValidity)) return
-
-        // copy the edited temporary file back to the original
-        signedFile.copyTo(outputStream(context, contentAddress))
-        signedFile.delete()
-    }
-
     fun editOrientation(
         context: Context,
         contentAddress: ContentAddress,
         sizeBytes: Long,
-        c2paActions: List<String>,
         op: ExifOrientationOp,
         callback: ImageOpCallback,
     ) {
@@ -1783,7 +1753,6 @@ abstract class ImageProvider {
                         context = context,
                         contentAddress = contentAddress,
                         sizeBytes = sizeBytes,
-                        c2paActions = c2paActions,
                         op = op,
                         callback = callback,
                     )
@@ -1794,7 +1763,6 @@ abstract class ImageProvider {
         }
 
         if (success) {
-            addC2paManifest(context, contentAddress, c2paActions)
             scanPostMetadataEdit(context, contentAddress, newFields, callback)
         }
     }
@@ -1803,7 +1771,6 @@ abstract class ImageProvider {
         context: Context,
         contentAddress: ContentAddress,
         sizeBytes: Long,
-        c2paActions: List<String>,
         dateMillis: Long?,
         timeZoneOffsetMinutes: Int?,
         shiftSeconds: Long?,
@@ -1919,7 +1886,6 @@ abstract class ImageProvider {
         val success = editExif(context, contentAddress, sizeBytes, callback, editImage = ::editImage, editTrailerVideo = ::editTrailerVideo)
 
         if (success) {
-            addC2paManifest(context, contentAddress, c2paActions)
             scanPostMetadataEdit(context, contentAddress, HashMap(), callback)
         }
     }
@@ -1928,7 +1894,6 @@ abstract class ImageProvider {
         context: Context,
         contentAddress: ContentAddress,
         sizeBytes: Long,
-        c2paActions: List<String>,
         modifier: FieldMap,
         autoCorrectTrailerOffset: Boolean,
         callback: ImageOpCallback,
@@ -2064,7 +2029,6 @@ abstract class ImageProvider {
             }
         }
 
-        addC2paManifest(context, contentAddress, c2paActions)
         scanPostMetadataEdit(context, contentAddress, newFields, callback)
     }
 
@@ -2072,7 +2036,6 @@ abstract class ImageProvider {
         context: Context,
         contentAddress: ContentAddress,
         sizeBytes: Long,
-        c2paActions: List<String>,
         callback: ImageOpCallback,
     ) {
         val uri = contentAddress.uri
@@ -2111,7 +2074,6 @@ abstract class ImageProvider {
             return
         }
 
-        addC2paManifest(context, contentAddress, c2paActions)
         scanPostMetadataEdit(context, contentAddress, HashMap(), callback)
     }
 
@@ -2119,7 +2081,6 @@ abstract class ImageProvider {
         context: Context,
         contentAddress: ContentAddress,
         sizeBytes: Long,
-        c2paActions: List<String>,
         types: Set<String>,
         callback: ImageOpCallback,
     ) {
@@ -2179,7 +2140,6 @@ abstract class ImageProvider {
             return
         }
 
-        addC2paManifest(context, contentAddress, c2paActions)
         scanPostMetadataEdit(context, contentAddress, HashMap(), callback)
     }
 

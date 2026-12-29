@@ -5,11 +5,9 @@ import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/model/source/filter_summary.dart';
-import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/utils/android_file_utils.dart';
 import 'package:aves/view/view.dart';
-import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 
@@ -74,7 +72,6 @@ mixin AlbumMixin on SourceBase {
     addDirectories(
       albums: {
         ...filledAlbums,
-        ...vaults.all.map((v) => v.path),
       },
     );
     _cleanEmptyAlbums(filledAlbums: filledAlbums);
@@ -102,7 +99,6 @@ mixin AlbumMixin on SourceBase {
     final removableAlbums = (targetAlbums ?? _directories).where((album) {
       if (filledAlbums.contains(album)) return false;
       if (_newAlbums.contains(album)) return false;
-      if (vaults.isVault(album)) return false;
       if (pinnedAlbums.contains(album)) return false;
       return true;
     }).toSet();
@@ -244,8 +240,6 @@ mixin AlbumMixin on SourceBase {
       final name = type.getName(context);
       if (name != null) return name;
     }
-
-    if (type == AlbumType.vault) return pContext.basename(dirPath);
 
     final dir = androidFileUtils.relativeDirectoryFromPath(dirPath);
     if (dir == null) return dirPath;

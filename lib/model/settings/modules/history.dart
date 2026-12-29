@@ -2,15 +2,10 @@ import 'package:aves/model/filters/covered/tag.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/settings/defaults.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves_model/aves_model.dart';
 
 mixin HistorySettings on SettingsAccess {
   static const int recentFilterHistoryMax = 20;
-
-  void initHistorySettings() {
-    vaults.lockStateChangeNotifier.addListener(_onVaultsChanged);
-  }
 
   bool get saveSearchHistory => getBool(SettingKeys.saveSearchHistoryKey) ?? SettingsDefaults.saveSearchHistory;
 
@@ -30,24 +25,9 @@ mixin HistorySettings on SettingsAccess {
 
   // recent tags
 
-  List<CollectionFilter> get _recentTags => (getStringList(SettingKeys.recentTagsKey) ?? []).map(CollectionFilter.fromJson).nonNulls.toList();
+  List<CollectionFilter> get recentTags => (getStringList(SettingKeys.recentTagsKey) ?? []).map(CollectionFilter.fromJson).nonNulls.toList();
 
-  set _recentTags(List<CollectionFilter> newValue) => set(SettingKeys.recentTagsKey, newValue.take(recentFilterHistoryMax).map((filter) => filter.toJsonString()).toList());
-
-  // when vaults are unlocked, recent tags are transient and not persisted
-  List<CollectionFilter>? _protectedRecentTags;
-
-  List<CollectionFilter> get recentTags => vaults.needProtection ? _protectedRecentTags ?? List.of(_recentTags) : _recentTags;
-
-  set recentTags(List<CollectionFilter> newValue) {
-    if (vaults.needProtection) {
-      _protectedRecentTags = newValue;
-    } else {
-      _recentTags = newValue;
-    }
-  }
-
-  void _onVaultsChanged() => _protectedRecentTags = null;
+  set recentTags(List<CollectionFilter> newValue) => set(SettingKeys.recentTagsKey, newValue.take(recentFilterHistoryMax).map((filter) => filter.toJsonString()).toList());
 
   void removeObsoleteRecentTags(CollectionSource? source) {
     if (source != null) {

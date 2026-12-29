@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:aves/app_mode.dart';
 import 'package:aves/model/device.dart';
@@ -13,7 +12,10 @@ import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/vaults/vaults.dart';
+import 'package:aves/ortix/conferme.dart';
+import 'package:aves/ortix/crop_page.dart';
+import 'package:aves/ortix/testi.dart';
+import 'package:aves/ref/mime_types.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/services/media/media_edit_service.dart';
 import 'package:aves/theme/durations.dart';
@@ -23,30 +25,24 @@ import 'package:aves/widgets/common/action_mixins/entry_storage.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/action_mixins/permission_aware.dart';
 import 'package:aves/widgets/common/action_mixins/size_aware.dart';
-import 'package:aves/widgets/common/action_mixins/vault_aware.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/dialogs/add_shortcut_dialog.dart';
-import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
 import 'package:aves/widgets/dialogs/aves_dialog.dart';
 import 'package:aves/widgets/dialogs/convert_entry_dialog.dart';
 import 'package:aves/widgets/dialogs/entry_editors/rename_entry_dialog.dart';
 import 'package:aves/widgets/settings/settings_page.dart';
 import 'package:aves/widgets/viewer/action/entry_info_action_delegate.dart';
-import 'package:aves/widgets/viewer/action/printer.dart';
 import 'package:aves/widgets/viewer/action/single_entry_editor.dart';
 import 'package:aves/widgets/viewer/controls/notifications.dart';
-import 'package:aves/widgets/viewer/debug/debug_page.dart';
 import 'package:aves/widgets/viewer/entry_viewer_page.dart';
 import 'package:aves/widgets/viewer/multipage/conductor.dart';
-import 'package:aves/widgets/viewer/source_viewer_page.dart';
 import 'package:aves/widgets/viewer/video/conductor.dart';
 import 'package:aves_model/aves_model.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, EntryEditorMixin, EntryStorageMixin, SingleEntryEditorMixin, VaultAwareMixin {
+class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, EntryEditorMixin, EntryStorageMixin, SingleEntryEditorMixin {
   final AvesEntry mainEntry, pageEntry;
   final CollectionLens? collection;
   final EntryInfoActionDelegate _metadataActionDelegate = EntryInfoActionDelegate();
@@ -62,8 +58,6 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         case .delete:
         case .restore:
           return true;
-        case .debug:
-          return !kReleaseMode;
         default:
           return false;
       }
@@ -86,18 +80,13 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
           return canWrite && targetEntry.canFlip;
         case .convert:
           return canWrite && !targetEntry.isPureVideo;
-        case .print:
-          return !targetEntry.isPureVideo;
+        case .crop:
+          return canWrite && targetEntry.path != null && targetEntry.isImage && !targetEntry.isAnimated && !targetEntry.isMultiPage && targetEntry.isDecodingSupported && targetEntry.mimeType != MimeTypes.svg;
         case .openMap:
           return !settings.useTvLayout && targetEntry.hasGps;
-        case .viewSource:
-          return targetEntry.isSvg;
-        case .videoCaptureFrame:
-          return canWrite && targetEntry.isPureVideo;
         case .lockViewer:
         case .videoToggleMute:
           return !settings.useTvLayout && targetEntry.isPureVideo;
-        case .videoSelectTracks:
         case .videoSetSpeed:
         case .videoABRepeat:
         case .videoSettings:
@@ -117,7 +106,6 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         case .copyToClipboard:
         case .open:
         case .setAs:
-        case .cast:
           return !settings.useTvLayout;
         case .info:
         case .share:
@@ -131,7 +119,6 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         case .editTags:
         case .removeMetadata:
         case .exportMetadata:
-        case .showGeoTiffOnMap:
         case .convertMotionPhotoToStillImage:
         case .viewMotionPhotoVideo:
           return _metadataActionDelegate.isVisible(
@@ -141,8 +128,6 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
           );
         case .settings:
           return true;
-        case .debug:
-          return !kReleaseMode;
       }
     }
   }
@@ -160,11 +145,11 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
       case .editTags:
       case .removeMetadata:
       case .exportMetadata:
-      case .showGeoTiffOnMap:
       case .convertMotionPhotoToStillImage:
       case .viewMotionPhotoVideo:
         return _metadataActionDelegate.canApply(targetEntry, action);
       case .convert:
+      case .crop:
       case .rename:
       case .copy:
       case .move:
@@ -205,8 +190,8 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         _move(context, targetEntry, moveType: MoveType.fromBin);
       case .convert:
         _convert(context, targetEntry);
-      case .print:
-        EntryPrinter(targetEntry).print(context);
+      case .crop:
+        _crop(context, targetEntry);
       case .rename:
         _rename(context, targetEntry);
       case .copy:
@@ -227,14 +212,10 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
       case .flip:
         _flip(context, targetEntry);
       // vector
-      case .viewSource:
-        _goToSourceViewer(context, targetEntry);
       case .lockViewer:
         const LockViewNotification(locked: true).dispatch(context);
       // video
-      case .videoCaptureFrame:
       case .videoToggleMute:
-      case .videoSelectTracks:
       case .videoSetSpeed:
       case .videoABRepeat:
       case .videoSettings:
@@ -275,8 +256,6 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         appService.setAs(targetEntry.uri, targetEntry.mimeType).then((success) {
           if (!success) showNoMatchingAppDialog(context);
         });
-      case .cast:
-        const CastNotification(true).dispatch(context);
       // platform
       case .rotateScreen:
         _rotateScreen(context);
@@ -288,15 +267,12 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
       case .editTags:
       case .removeMetadata:
       case .exportMetadata:
-      case .showGeoTiffOnMap:
       case .convertMotionPhotoToStillImage:
       case .viewMotionPhotoVideo:
         _metadataActionDelegate.onActionSelected(context, targetEntry, collection, action);
       // generic
       case .settings:
         _goToSettings(context);
-      case .debug:
-        _goToDebug(context, targetEntry);
     }
   }
 
@@ -337,8 +313,6 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
   }
 
   Future<void> quickMove(BuildContext context, String destinationAlbum, {required bool copy}) async {
-    if (!await unlockAlbum(context, destinationAlbum)) return;
-
     final targetEntry = _getTargetEntry(context, copy ? EntryAction.copy : EntryAction.move);
     if (!copy && targetEntry.directory == destinationAlbum) return;
 
@@ -406,10 +380,14 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
   }
 
   Future<void> _flip(BuildContext context, AvesEntry targetEntry) async {
+    if (!await confermaRotazione(context, 1)) return;
+
     await edit(context, targetEntry, targetEntry.flip);
   }
 
   Future<void> _rotate(BuildContext context, AvesEntry targetEntry, {required bool clockwise}) async {
+    if (!await confermaRotazione(context, 1)) return;
+
     await edit(context, targetEntry, () => targetEntry.rotate(clockwise: clockwise));
   }
 
@@ -418,8 +396,7 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
   }
 
   Future<void> _delete(BuildContext context, AvesEntry targetEntry) async {
-    final vault = vaults.getVault(targetEntry.directory);
-    final enableBin = vault?.useBin ?? settings.enableBin;
+    final enableBin = settings.enableBin;
 
     if (enableBin && !targetEntry.trashed) {
       await _move(context, targetEntry, moveType: MoveType.toBin);
@@ -427,11 +404,11 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
     }
 
     final l10n = context.l10n;
-    if (!await showSkippableConfirmationDialog(
+    if (!await confermaOriginali(
       context: context,
-      type: ConfirmationDialog.deleteForever,
-      message: l10n.deleteEntriesConfirmationDialogMessage(1),
-      confirmationButtonLabel: l10n.deleteButtonLabel,
+      message: '${l10n.deleteEntriesConfirmationDialogMessage(1)}\n\n${t(context, 'Non si potrà recuperare.', 'It cannot be recovered.')}',
+      ok: l10n.deleteButtonLabel,
+      syncPaths: [if (!targetEntry.trashed) targetEntry.path],
     )) {
       return;
     }
@@ -469,6 +446,25 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
     }
   }
 
+  Future<void> _crop(BuildContext context, AvesEntry targetEntry) async {
+    final source = context.read<CollectionSource?>();
+    final uri = await Navigator.maybeOf(context)?.push<String>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: CropPage.routeName),
+        builder: (context) => CropPage(entry: targetEntry),
+      ),
+    );
+    if (uri == null) return;
+
+    await source?.refreshUris({uri});
+    if (!context.mounted) return;
+
+    // La copia entra prima o dopo l'originale secondo l'ordine: senza questo passaggio si finirebbe su un'altra foto.
+    final index = collection?.sortedEntries.indexWhere((entry) => entry.uri == uri) ?? -1;
+    if (index >= 0) ShowEntryNotification(animate: false, index: index).dispatch(context);
+    await _handleEditResult(context, uri, null);
+  }
+
   Future<void> _copyToClipboard(BuildContext context, AvesEntry targetEntry) async {
     final success = await appService.copyToClipboard(label: targetEntry.bestTitle, uris: [targetEntry.uri]);
     if (success) {
@@ -497,29 +493,6 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
   }
 
   bool _isMainMode(BuildContext context) => context.read<ValueNotifier<AppMode>>().value == .main;
-
-  void _goToSourceViewer(BuildContext context, AvesEntry targetEntry) {
-    Navigator.maybeOf(context)?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: SourceViewerPage.routeName),
-        builder: (context) => SourceViewerPage(
-          loader: () async {
-            final data = await mediaFetchService.getOriginalBytes(targetEntry);
-            return utf8.decode(data);
-          },
-        ),
-      ),
-    );
-  }
-
-  void _goToDebug(BuildContext context, AvesEntry targetEntry) {
-    Navigator.maybeOf(context)?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: ViewerDebugPage.routeName),
-        builder: (context) => ViewerDebugPage(entry: targetEntry),
-      ),
-    );
-  }
 
   void _goToSettings(BuildContext context) {
     Navigator.maybeOf(context)?.push(

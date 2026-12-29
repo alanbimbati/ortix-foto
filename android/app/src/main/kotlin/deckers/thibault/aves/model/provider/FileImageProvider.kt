@@ -13,7 +13,9 @@ import deckers.thibault.aves.utils.FileUtils
 import deckers.thibault.aves.utils.FileUtils.getFileSize
 import deckers.thibault.aves.utils.LogUtils
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.io.OutputStream
 
 internal class FileImageProvider : ImageProvider() {
@@ -133,6 +135,7 @@ internal class FileImageProvider : ImageProvider() {
         fun insert(
             targetDirPath: String,
             targetFileName: String,
+            verify: ((InputStream?) -> Unit)?,
             write: (OutputStream) -> Unit,
         ): String {
             val targetDir = File(targetDirPath)
@@ -142,7 +145,14 @@ internal class FileImageProvider : ImageProvider() {
             }
 
             val file = File(targetDir, targetFileName)
-            FileOutputStream(file).use(write)
+            try {
+                FileOutputStream(file).use(write)
+                verify?.invoke(FileInputStream(file))
+            } catch (ex: Exception) {
+                // niente copie a metà
+                file.delete()
+                throw ex
+            }
             return file.path
         }
 

@@ -125,7 +125,6 @@ class MultiPageInfo {
           ..catalogMetadata = mainEntry.catalogMetadata?.copyWith(
             isMultiPage: false,
           )
-          ..addressDetails = mainEntry.addressDetails?.copyWith()
           ..trashDetails = trashed ? mainEntry.trashDetails : null;
     _transientEntries.add(pageEntry);
     return pageEntry;

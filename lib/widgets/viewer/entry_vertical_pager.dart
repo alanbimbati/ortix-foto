@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:aves/app_mode.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/catalog.dart';
-import 'package:aves/model/entry/extensions/location.dart';
 import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
@@ -139,8 +138,7 @@ class _ViewerVerticalPageViewState extends State<ViewerVerticalPageView> {
       _buildImagePage(),
     ];
 
-    final appMode = context.read<ValueNotifier<AppMode>>().value;
-    if (!<AppMode>{.screenSaver, .slideshow}.contains(appMode)) {
+    {
       final infoPage = NotificationListener<ShowImageNotification>(
         onNotification: (notification) {
           widget.onImagePageRequested();
@@ -387,15 +385,7 @@ class _ViewerVerticalPageViewState extends State<ViewerVerticalPageView> {
           ', changing from old entry=$oldEntry to new entry=$newEntry',
         );
       }
-      // make sure to locate the entry,
-      // so that we can display the address instead of coordinates
-      // even when initial collection locating has not reached this entry yet
       await newEntry.catalog(background: false, force: false, persistSourceFields: false);
-      await newEntry.locate(
-        background: false,
-        force: false,
-        geocoderLocale: settings.avesLocale,
-      );
     } else {
       Navigator.maybeOf(context)?.pop();
     }

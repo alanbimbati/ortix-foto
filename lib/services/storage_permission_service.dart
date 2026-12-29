@@ -30,6 +30,12 @@ abstract class StoragePermissionService {
 
   // returns whether user granted access to URIs
   Future<bool> requestMediaStoreWriteAccess(List<String> uris, List<String> mimeTypes, List<String> paths);
+
+  // se Android può evitare la sua richiesta a ogni modifica; `null` se questa versione non lo prevede
+  Future<bool?> getMediaManagement();
+
+  // apre la schermata di Android con l'interruttore; `false` se non c'è
+  Future<bool> openMediaManagementSettings();
 }
 
 class PlatformStoragePermissionService implements StoragePermissionService {
@@ -194,6 +200,26 @@ class PlatformStoragePermissionService implements StoragePermissionService {
           await mediaStoreFileAccessDenied(customException);
         }
       }
+    }
+    return false;
+  }
+
+  @override
+  Future<bool?> getMediaManagement() async {
+    try {
+      return await _platform.invokeMethod('getMediaManagement') as bool?;
+    } on PlatformException catch (e, stack) {
+      await reportService.recordError(e, stack);
+    }
+    return null;
+  }
+
+  @override
+  Future<bool> openMediaManagementSettings() async {
+    try {
+      return await _platform.invokeMethod('openMediaManagementSettings') as bool? ?? false;
+    } on PlatformException catch (e, stack) {
+      await reportService.recordError(e, stack);
     }
     return false;
   }

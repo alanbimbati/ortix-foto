@@ -1,7 +1,5 @@
 import 'package:aves/model/filters/filters.dart';
-import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/icons.dart';
-import 'package:aves/widgets/debug/app_debug_page.dart';
 import 'package:aves/widgets/navigation/nav_display.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,16 +34,7 @@ class const DrawerPageIcon({
   Widget build(BuildContext context) {
     final icon = NavigationDisplay.getPageIcon(route);
     if (icon != null) {
-      switch (route) {
-        case AppDebugPage.routeName:
-          return ShaderMask(
-            shaderCallback: AvesColorsData.debugGradient.createShader,
-            blendMode: BlendMode.srcIn,
-            child: Icon(icon),
-          );
-        default:
-          return Icon(icon);
-      }
+        return Icon(icon);
     }
     return const SizedBox();
   }

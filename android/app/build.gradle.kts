@@ -1,5 +1,4 @@
 import com.android.build.api.variant.FilterConfiguration.FilterType
-import com.android.build.api.variant.ResValue
 import java.util.Properties
 
 plugins {
@@ -9,7 +8,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val packageName = "deckers.thibault.aves"
+// il codice resta nel package di Aves, da cui deriva; l'app ha un identificativo suo
+val packageName = "it.ortix.foto"
 
 // Keys
 
@@ -30,11 +30,10 @@ if (keystorePropertiesFile.exists()) {
             keystoreProperties[propKey] = env[envKey]
         }
     }
-    getEnv("storeFile", "AVES_STORE_FILE")
-    getEnv("storePassword", "AVES_STORE_PASSWORD")
-    getEnv("keyAlias", "AVES_KEY_ALIAS")
-    getEnv("keyPassword", "AVES_KEY_PASSWORD")
-    getEnv("googleApiKey", "AVES_GOOGLE_API_KEY")
+    getEnv("storeFile", "ORTIX_STORE_FILE")
+    getEnv("storePassword", "ORTIX_STORE_PASSWORD")
+    getEnv("keyAlias", "ORTIX_KEY_ALIAS")
+    getEnv("keyPassword", "ORTIX_KEY_PASSWORD")
 }
 
 android {
@@ -66,7 +65,6 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["googleApiKey"] = keystoreProperties["googleApiKey"] ?: "NONE"
     }
 
     // remove dependency metadata from build artifacts
@@ -74,11 +72,6 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
-    }
-
-    packaging {
-        // exclude redundant `BouncyCastle` subpackage files
-        resources.excludes.add("META-INF/LICENSE.md")
     }
 
     signingConfigs {
@@ -94,33 +87,8 @@ android {
         }
     }
 
-    flavorDimensions += "store"
-
-    productFlavors {
-        create("play") {
-            // Google Play
-            dimension = "store"
-        }
-
-        create("izzy") {
-            // IzzyOnDroid
-            // check offending libraries with `scanapk`
-            // cf https://android.izzysoft.de/articles/named/app-modules-2
-            dimension = "store"
-        }
-
-        create("libre") {
-            // F-Droid
-            // check offending libraries with `fdroidserver`
-            // cf https://f-droid.org/en/docs/Submitting_to_F-Droid_Quick_Start_Guide/
-            dimension = "store"
-            applicationIdSuffix = ".libre"
-        }
-    }
-
     buildFeatures {
         buildConfig = true
-        resValues = true
     }
 
     buildTypes {
@@ -174,11 +142,6 @@ androidComponents {
         val applicationId = variant.applicationId.get()
         println("`onVariants` applicationId=${applicationId} variant=${variant.name}")
 
-        variant.resValues.apply {
-            put(variant.makeResValueKey("string", "screen_saver_settings_activity"), ResValue("$applicationId/$packageName.ScreenSaverSettingsActivity"))
-            put(variant.makeResValueKey("string", "search_provider"), ResValue("$applicationId.search_provider"))
-        }
-
         variant.outputs.forEach { output ->
             val abi = output.filters.find { it.filterType == FilterType.ABI }?.identifier
             val baseAbiVersionCode = abiCodes[abi]
@@ -190,14 +153,9 @@ androidComponents {
             }
         }
     }
-
-    onVariants(selector().withFlavor("store", "izzy")) { variant ->
-        // uncompressed native libraries are recommended:
-        // https://developer.android.com/build/releases/agp-4-2-0-release-notes#compress-native-libs-dsl
-        // but compressed native libraries yield smaller APK files, following Izzy's policy
-        variant.packaging.jniLibs.useLegacyPackaging = true
-    }
 }
+
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
 flutter {
     source = "../.."
@@ -207,7 +165,6 @@ repositories {
     maven {
         url = uri("https://jitpack.io")
         content {
-            includeGroup("com.github.contentauth")
             includeGroup("com.github.deckerst")
             includeGroup("com.github.deckerst.mp4parser")
         }
@@ -231,19 +188,10 @@ dependencies {
     implementation(libs.androidx.ktx)
     implementation(libs.androidx.performance)
     implementation(libs.androidx.lifecycle)
-    implementation(libs.androidx.media)
-    // Jetpack `security-crypto` library is deprecated:
-    // https://developer.android.com/privacy-and-security/cryptography#security-crypto-jetpack-deprecated
-    implementation(libs.androidx.security.crypto)
-    implementation(libs.androidx.work.runtime)
 
-    implementation(libs.bouncycastle.bcpg)
-    implementation(libs.bouncycastle.bcpkix)
     implementation(libs.commonsware.cwac)
-    implementation(libs.contentauth.c2pa)
     implementation(libs.metadata.extractor)
     implementation(libs.glide)
-    implementation(libs.google.material)
     // SLF4J implementation for `mp4parser`
     implementation(libs.slf4j)
 
@@ -260,16 +208,12 @@ dependencies {
     implementation(project(":exifinterface"))
 
     testImplementation(libs.junit)
+    testImplementation(libs.junit4)
+    testRuntimeOnly(libs.junit.vintage)
+    testRuntimeOnly(libs.junit.launcher)
+    testImplementation(libs.org.json)
 
     ksp(libs.glideKsp)
 
     compileOnly(rootProject.findProject(":streams_channel")!!)
-}
-
-if (rootProject.extra["aves_useCrashlytics"] as Boolean) {
-    println("Building flavor with Crashlytics plugin")
-    apply(plugin = "com.google.gms.google-services")
-    apply(plugin = "com.google.firebase.crashlytics")
-} else {
-    println("Building flavor without reporting plugin")
 }

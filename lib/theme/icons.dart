@@ -21,10 +21,6 @@ class AIcons {
   static const circle = Symbols.fiber_manual_record;
   static const count = MdiIcons.counter;
   static const counter = Symbols.plus_one;
-  static const credentialsUnknown = Symbols.shield_question;
-  static const credentialsInvalid = Symbols.gpp_bad;
-  static const credentialsValid = Symbols.verified_user;
-  static const credentialsTrusted = Symbols.local_police;
   static const description = Symbols.description;
   static const descriptionUntitled = Symbols.comments_disabled;
   static const display = Symbols.light_mode;
@@ -132,6 +128,7 @@ class AIcons {
   static const export = Symbols.open_with;
   static const fileExport = MdiIcons.fileExportOutline;
   static const fileImport = MdiIcons.fileImportOutline;
+  static const crop = Symbols.crop;
   static const flip = Symbols.flip;
   static const favourite = Symbols.favorite;
   static const goUp = Symbols.arrow_upward;

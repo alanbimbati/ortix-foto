@@ -2,14 +2,13 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:math';
 
-import 'package:aves/locale/aves_locale.dart';
 import 'package:aves/locale/calendar/calendar_utils.dart';
+import 'package:aves/locale/aves_locale.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/multipage.dart';
 import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/model/entry/sort.dart';
 import 'package:aves/model/favourites.dart';
-import 'package:aves/model/filters/covered/location.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/favourite.dart';
 import 'package:aves/model/filters/filters.dart';
@@ -19,7 +18,6 @@ import 'package:aves/model/filters/trash.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/model/source/events.dart';
-import 'package:aves/model/source/location/location.dart';
 import 'package:aves/model/source/section_keys.dart';
 import 'package:aves/model/source/tag.dart';
 import 'package:aves/ref/mime_types.dart';
@@ -80,7 +78,6 @@ class CollectionLens with ChangeNotifier {
       _subscriptions.add(sourceEvents.on<EntryRefreshedEvent>().listen((e) => refresh()));
       _subscriptions.add(sourceEvents.on<FilterVisibilityChangedEvent>().listen((e) => refresh()));
       _subscriptions.add(sourceEvents.on<CatalogMetadataChangedEvent>().listen((e) => refresh()));
-      _subscriptions.add(sourceEvents.on<AddressMetadataChangedEvent>().listen((e) => _onAddressMetadataChanged()));
       favourites.addListener(_onFavouritesChanged);
     }
     // always process disposed entries
@@ -380,12 +377,6 @@ class CollectionLens with ChangeNotifier {
 
   void _onFavouritesChanged() {
     if (filters.any((filter) => filter is FavouriteFilter)) {
-      refresh();
-    }
-  }
-
-  void _onAddressMetadataChanged() {
-    if (filters.any((filter) => filter is LocationFilter)) {
       refresh();
     }
   }

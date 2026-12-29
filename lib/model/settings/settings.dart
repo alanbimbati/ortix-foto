@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:aves/app_flavor.dart';
 import 'package:aves/model/device.dart';
 import 'package:aves/model/dynamic_albums.dart';
 import 'package:aves/model/filters/favourite.dart';
@@ -12,27 +11,19 @@ import 'package:aves/model/settings/enums/accessibility_animations.dart';
 import 'package:aves/model/settings/modules/app.dart';
 import 'package:aves/model/settings/modules/collection.dart';
 import 'package:aves/model/settings/modules/common_layout.dart';
-import 'package:aves/model/settings/modules/debug.dart';
 import 'package:aves/model/settings/modules/display.dart';
 import 'package:aves/model/settings/modules/filter_grids.dart';
 import 'package:aves/model/settings/modules/history.dart';
 import 'package:aves/model/settings/modules/info.dart';
-import 'package:aves/model/settings/modules/map.dart';
 import 'package:aves/model/settings/modules/navigation.dart';
 import 'package:aves/model/settings/modules/privacy.dart';
-import 'package:aves/model/settings/modules/screen_saver.dart';
-import 'package:aves/model/settings/modules/slideshow.dart';
 import 'package:aves/model/settings/modules/viewer.dart';
-import 'package:aves/model/settings/modules/widget.dart';
 import 'package:aves/ref/bursts.dart';
 import 'package:aves/services/accessibility_service.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/widgets/common/search/page.dart';
 import 'package:aves/widgets/filter_grids/albums_page.dart';
-import 'package:aves/widgets/filter_grids/countries_page.dart';
-import 'package:aves/widgets/filter_grids/places_page.dart';
 import 'package:aves/widgets/filter_grids/tags_page.dart';
-import 'package:aves_map/aves_map.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:aves_utils/aves_utils.dart';
 import 'package:aves_video/aves_video.dart';
@@ -51,20 +42,15 @@ class Settings
         AppSettings,
         CommonLayoutSettings,
         CollectionSettings,
-        DebugSettings,
         DisplaySettings,
         FilterGridsSettings,
         HistorySettings,
         InfoSettings,
-        MapSettings,
         NavigationSettings,
         PrivacySettings,
-        ScreenSaverSettings,
-        SlideshowSettings,
         SubtitlesSettings,
         VideoSettings,
-        ViewerSettings,
-        WidgetSettings {
+        ViewerSettings {
   final Set<StreamSubscription> _subscriptions = {};
   final EventChannel _platformSettingsChangeChannel = const OptionalEventChannel('deckers.thibault/aves/settings_change');
   final StreamController<SettingsChangedEvent> _updateStreamController = StreamController.broadcast();
@@ -93,7 +79,6 @@ class Settings
     resetResolvedLocale();
     _unregister();
     _register(monitorPlatformSettings);
-    initHistorySettings();
     changeRandomSortSeed();
     if (shouldSanitize) {
       await sanitize();
@@ -144,7 +129,7 @@ class Settings
 
   void changeRandomSortSeed() => settings.collectionSortRandomSeed = Random().nextInt(randomNextIntMax);
 
-  Future<void> setContextualDefaults(AppFlavor flavor) async {
+  Future<void> setContextualDefaults() async {
     // performance
     final performanceClass = await deviceService.getMediaPerformanceClass();
     enableBlurEffect = performanceClass >= 31;
@@ -153,17 +138,6 @@ class Settings
     final manufacturer = androidInfo.manufacturer.toLowerCase();
     final pattern = BurstPatterns.byManufacturer[manufacturer];
     collectionBurstPatterns = pattern != null ? {pattern} : {};
-
-    // availability
-    if (flavor.hasMapStyleDefault) {
-      final defaultMapStyle = mobileServices.defaultMapStyle;
-      if (defaultMapStyle != null && mobileServices.mapStyles.contains(defaultMapStyle)) {
-        mapStyle = defaultMapStyle;
-      } else {
-        final styles = EntryMapStyles.baseStyles;
-        mapStyle = styles[Random().nextInt(styles.length)];
-      }
-    }
 
     if (settings.useTvLayout) {
       applyTvSettings();
@@ -183,8 +157,6 @@ class Settings
     ];
     drawerPageBookmarks = [
       AlbumListPage.routeName,
-      CountryListPage.routeName,
-      PlaceListPage.routeName,
       TagListPage.routeName,
       SearchPage.routeName,
     ];
@@ -343,8 +315,6 @@ class Settings
       } else {
         switch (key) {
           case SettingKeys.convertQualityKey:
-          case SettingKeys.screenSaverIntervalKey:
-          case SettingKeys.slideshowIntervalKey:
             if (newValue is int) {
               store.setInt(key, newValue);
             } else {
@@ -357,15 +327,10 @@ class Settings
             } else {
               debugPrint('failed to import key=$key, value=$newValue is not a double');
             }
-          case SettingKeys.isInstalledAppAccessAllowedKey:
-          case SettingKeys.isErrorReportingAllowedKey:
           case SettingKeys.forceWesternArabicNumeralsKey:
           case SettingKeys.enableDynamicColorKey:
           case SettingKeys.enableBlurEffectKey:
           case SettingKeys.mustBackTwiceToExitKey:
-          case SettingKeys.confirmCreateVaultKey:
-          case SettingKeys.confirmDeleteForeverKey:
-          case SettingKeys.confirmMoveToBinKey:
           case SettingKeys.confirmAfterMoveToBinKey:
           case SettingKeys.collectionSortReverseKey:
           case SettingKeys.showCollectionLayoutBarKey:
@@ -377,9 +342,6 @@ class Settings
           case SettingKeys.showThumbnailRawKey:
           case SettingKeys.showThumbnailVideoDurationKey:
           case SettingKeys.albumSortReverseKey:
-          case SettingKeys.countrySortReverseKey:
-          case SettingKeys.stateSortReverseKey:
-          case SettingKeys.placeSortReverseKey:
           case SettingKeys.tagSortReverseKey:
           case SettingKeys.showOverlayOnOpeningKey:
           case SettingKeys.showOverlayMinimapKey:
@@ -398,15 +360,9 @@ class Settings
           case SettingKeys.subtitleShowOutlineKey:
           case SettingKeys.tagEditorCurrentFilterSectionExpandedKey:
           case SettingKeys.convertWriteMetadataKey:
-          case SettingKeys.mapShowItemTracksKey:
           case SettingKeys.saveSearchHistoryKey:
+          case SettingKeys.confirmEveryMoveKey:
           case SettingKeys.showPinchGestureAlternativesKey:
-          case SettingKeys.screenSaverFillScreenKey:
-          case SettingKeys.screenSaverAnimatedZoomEffectKey:
-          case SettingKeys.slideshowRepeatKey:
-          case SettingKeys.slideshowShuffleKey:
-          case SettingKeys.slideshowFillScreenKey:
-          case SettingKeys.slideshowAnimatedZoomEffectKey:
             if (newValue is bool) {
               store.setBool(key, newValue);
             } else {
@@ -429,9 +385,6 @@ class Settings
           case SettingKeys.albumSectionFactorKey:
           case SettingKeys.tagSectionFactorKey:
           case SettingKeys.albumSortFactorKey:
-          case SettingKeys.countrySortFactorKey:
-          case SettingKeys.stateSortFactorKey:
-          case SettingKeys.placeSortFactorKey:
           case SettingKeys.tagSortFactorKey:
           case SettingKeys.albumGroupsKey:
           case SettingKeys.tagGroupsKey:
@@ -447,22 +400,15 @@ class Settings
           case SettingKeys.subtitleBackgroundColorKey:
           case SettingKeys.tagEditorExpandedSectionKey:
           case SettingKeys.convertMimeTypeKey:
-          case SettingKeys.mapStyleKey:
-          case SettingKeys.mapDefaultCenterKey:
           case SettingKeys.coordinateFormatKey:
           case SettingKeys.unitSystemKey:
           case SettingKeys.accessibilityAnimationsKey:
           case SettingKeys.timeToTakeActionKey:
-          case SettingKeys.screenSaverTransitionKey:
-          case SettingKeys.screenSaverVideoPlaybackKey:
-          case SettingKeys.slideshowTransitionKey:
-          case SettingKeys.slideshowVideoPlaybackKey:
             if (newValue is String) {
               store.setString(key, newValue);
             } else {
               debugPrint('failed to import key=$key, value=$newValue is not a string');
             }
-          case SettingKeys.customMapStylesKey:
           case SettingKeys.homeCustomCollectionKey:
           case SettingKeys.drawerTypeBookmarksKey:
           case SettingKeys.drawerAlbumBookmarksKey:
@@ -470,15 +416,14 @@ class Settings
           case SettingKeys.bottomNavigationActionsKey:
           case SettingKeys.collectionBurstPatternsKey:
           case SettingKeys.pinnedFiltersKey:
+          case SettingKeys.extraFoldersKey:
           case SettingKeys.hiddenFiltersKey:
           case SettingKeys.deactivatedHiddenFiltersKey:
           case SettingKeys.collectionBrowsingQuickActionsKey:
           case SettingKeys.collectionSelectionQuickActionsKey:
-          case SettingKeys.thumbnailCredentialValidityKey:
           case SettingKeys.viewerQuickActionsKey:
           case SettingKeys.videoThumbnailMethodsKey:
           case SettingKeys.videoControlActionsKey:
-          case SettingKeys.screenSaverCollectionFiltersKey:
             if (newValue is List) {
               store.setStringList(key, newValue.cast<String>());
             } else {

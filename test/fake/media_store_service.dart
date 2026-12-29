@@ -16,7 +16,7 @@ class FakeMediaStoreService extends Fake implements MediaStoreService {
   }
 
   @override
-  Future<List<int>> checkObsoleteContentIds(List<int?> knownContentIds) async {
+  Future<List<int>> checkObsoleteContentIds(List<int?> knownContentIds, {bool anywhere = false}) async {
     if (latency != null) await Future.pause(latency!);
     return [];
   }

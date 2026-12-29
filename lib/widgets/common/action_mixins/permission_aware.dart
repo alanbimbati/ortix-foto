@@ -1,6 +1,6 @@
-import 'package:aves/model/device.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/props.dart';
+import 'package:aves/ortix/spostamenti.dart';
 import 'package:aves/services/app_service.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/services/storage_permission_service.dart';
@@ -9,7 +9,6 @@ import 'package:aves/view/view.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
 import 'package:aves/widgets/dialogs/aves_dialog.dart';
-import 'package:aves/widgets/dialogs/entry_editors/manage_media_dialog.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +19,7 @@ mixin PermissionAwareMixin {
     return checkStoragePermissionForAlbums(context, storageDirs, entries: entries);
   }
 
-  Future<bool> checkStoragePermissionForAlbums(BuildContext context, Set<String> storageDirs, {Set<AvesEntry>? entries}) async {
+  Future<bool> checkStoragePermissionForAlbums(BuildContext context, Set<String> storageDirs, {Set<AvesEntry>? entries, bool moving = false}) async {
     // remove placeholders
     storageDirs.remove(AndroidFileUtils.trashDirPath);
 
@@ -43,7 +42,7 @@ mixin PermissionAwareMixin {
             // nothing to request
             break;
           case StorageApi.mediaStore:
-            final success = await _requestMediaStorePermission(context, dirPaths, entries);
+            final success = await _requestMediaStorePermission(context, dirPaths, entries, moving: moving);
             if (!success) return false;
           case StorageApi.saf:
             final success = await _requestSafPermission(context, dirPaths);
@@ -55,18 +54,7 @@ mixin PermissionAwareMixin {
     return true;
   }
 
-  Future<bool> _requestMediaStorePermission(BuildContext context, Set<String> dirPaths, Set<AvesEntry>? entries) async {
-    if (device.canRequestMediaManagementPermission) {
-      if (!await deviceService.isMediaManagementGranted()) {
-        final granted = await showAvesDialog<bool>(
-          context: context,
-          builder: (context) => const ManageMediaDialog(),
-          routeSettings: const RouteSettings(name: ManageMediaDialog.routeName),
-        );
-        if (granted == null || !granted) return false;
-      }
-    }
-
+  Future<bool> _requestMediaStorePermission(BuildContext context, Set<String> dirPaths, Set<AvesEntry>? entries, {required bool moving}) async {
     // request media access, which will trigger an OS level dialog
     // if the Media Management permission is not granted
     final uris = <String>[], mimeTypes = <String>[], paths = <String>[];
@@ -87,6 +75,8 @@ mixin PermissionAwareMixin {
           }
         });
     if (uris.isNotEmpty) {
+      if (moving) await proponiGestioneContenuti(context);
+
       var granted = false;
       try {
         granted = await storagePermissionService.requestMediaStoreWriteAccess(uris, mimeTypes, paths);

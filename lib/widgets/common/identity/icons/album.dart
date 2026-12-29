@@ -1,6 +1,5 @@
 import 'package:aves/image_providers/app_icon_image_provider.dart';
 import 'package:aves/model/covers.dart';
-import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,8 +34,6 @@ class IconUtils {
           height: size,
         )
             : null;
-      case .vault:
-        return buildIcon(vaults.isLocked(albumPath) ? AIcons.locked : AIcons.unlocked);
       case .regular:
         return null;
     }

@@ -2,9 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:aves/model/entry/entry.dart';
-import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/model/settings/settings.dart';
-import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/widgets/viewer/video/db_playback_state_handler.dart';
 import 'package:aves_video/aves_video.dart';
@@ -13,7 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:leak_tracker/leak_tracker.dart';
 
 class VideoConductor {
-  final CollectionLens? _collection;
   final List<AvesVideoController> _controllers = [];
   final Map<AvesVideoController, StreamSubscription> _statusSubscriptions = {};
   final Map<AvesVideoController, StreamSubscription> _eventSubscriptions = {};
@@ -23,7 +20,7 @@ class VideoConductor {
 
   static const _defaultMaxControllerCount = 3;
 
-  new({this._collection}) {
+  new() {
     if (kFlutterMemoryAllocationsEnabled) {
       LeakTracking.dispatchObjectCreated(
         library: 'aves',
@@ -74,23 +71,6 @@ class VideoConductor {
   }
 
   Future<void> _onControllerStatusChanged(AvesEntry entry, AvesVideoController controller, PlaybackStatus status) async {
-    bool canSkipToNext = false, canSkipToPrevious = false;
-    final entries = _collection?.sortedEntries;
-    if (entries != null) {
-      final currentIndex = entries.indexOf(entry);
-      if (currentIndex != -1) {
-        bool isVideo(AvesEntry entry) => entry.isVideo;
-        canSkipToPrevious = entries.take(currentIndex).lastWhereOrNull(isVideo) != null;
-        canSkipToNext = entries.skip(currentIndex + 1).firstWhereOrNull(isVideo) != null;
-      }
-    }
-
-    await mediaSessionService.update(
-      entry: entry,
-      controller: controller,
-      canSkipToNext: canSkipToNext,
-      canSkipToPrevious: canSkipToPrevious,
-    );
     if (settings.keepScreenOn == .videoPlayback) {
       await windowService.keepScreenOn(status == .playing);
     }

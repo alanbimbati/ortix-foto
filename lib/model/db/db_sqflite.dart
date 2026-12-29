@@ -3,15 +3,12 @@ import 'dart:io';
 import 'package:aves/model/covers.dart';
 import 'package:aves/model/db/db.dart';
 import 'package:aves/model/db/db_sqflite_schema.dart';
-import 'package:aves/model/db/db_sqflite_upgrade.dart';
 import 'package:aves/model/dynamic_albums.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/favourites.dart';
 import 'package:aves/model/filters/filters.dart';
-import 'package:aves/model/metadata/address.dart';
 import 'package:aves/model/metadata/catalog.dart';
 import 'package:aves/model/metadata/trash.dart';
-import 'package:aves/model/vaults/details.dart';
 import 'package:aves/model/viewer/video_playback.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:collection/collection.dart';
@@ -27,11 +24,9 @@ class SqfliteLocalMediaDb implements LocalMediaDb {
   static const entryTable = SqfliteLocalMediaDbSchema.entryTable;
   static const dateTakenTable = SqfliteLocalMediaDbSchema.dateTakenTable;
   static const metadataTable = SqfliteLocalMediaDbSchema.metadataTable;
-  static const addressTable = SqfliteLocalMediaDbSchema.addressTable;
   static const favouriteTable = SqfliteLocalMediaDbSchema.favouriteTable;
   static const coverTable = SqfliteLocalMediaDbSchema.coverTable;
   static const dynamicAlbumTable = SqfliteLocalMediaDbSchema.dynamicAlbumTable;
-  static const vaultTable = SqfliteLocalMediaDbSchema.vaultTable;
   static const trashTable = SqfliteLocalMediaDbSchema.trashTable;
   static const videoPlaybackTable = SqfliteLocalMediaDbSchema.videoPlaybackTable;
   static const debugTable = SqfliteLocalMediaDbSchema.debugTable;
@@ -48,8 +43,7 @@ class SqfliteLocalMediaDb implements LocalMediaDb {
     _db = await openDatabase(
       await path,
       onCreate: (db, version) => SqfliteLocalMediaDbSchema.createLatestVersion(db),
-      onUpgrade: LocalMediaDbUpgrader.upgradeDb,
-      version: 18,
+      version: 1,
     );
 
     final maxIdRows = await _db.rawQuery('SELECT MAX(id) AS maxId FROM $entryTable');
@@ -88,9 +82,6 @@ class SqfliteLocalMediaDb implements LocalMediaDb {
       if (_dataTypes.contains(EntryDataType.catalog)) {
         batch.delete(dateTakenTable, where: where, whereArgs: whereArgs);
         batch.delete(metadataTable, where: where, whereArgs: whereArgs);
-      }
-      if (_dataTypes.contains(EntryDataType.address)) {
-        batch.delete(addressTable, where: where, whereArgs: whereArgs);
       }
       if (_dataTypes.contains(EntryDataType.references)) {
         batch.delete(favouriteTable, where: where, whereArgs: whereArgs);
@@ -338,106 +329,6 @@ class SqfliteLocalMediaDb implements LocalMediaDb {
       metadata.toDbMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-  }
-
-  // address
-
-  @override
-  Future<void> clearAddresses() async {
-    final count = await _db.delete(addressTable, where: '1');
-    debugPrint('$runtimeType clearAddresses deleted $count rows');
-  }
-
-  @override
-  Future<Set<AddressDetails>> loadAddresses() async {
-    final result = <AddressDetails>{};
-    final cursor = await _db.queryCursor(addressTable, bufferSize: _queryCursorBufferSize);
-    while (await cursor.moveNext()) {
-      result.add(AddressDetails.fromMap(cursor.current));
-    }
-    return result;
-  }
-
-  @override
-  Future<Set<AddressDetails>> loadAddressesById(Set<int> ids) => _getByIds(ids, addressTable, AddressDetails.fromMap);
-
-  @override
-  Future<void> saveAddresses(Set<AddressDetails> addresses) async {
-    if (addresses.isEmpty) return;
-    final stopwatch = Stopwatch()..start();
-    final batch = _db.batch();
-    addresses.forEach((address) => _batchInsertAddress(batch, address));
-    await batch.commit(noResult: true);
-    debugPrint('$runtimeType saveAddresses complete in ${stopwatch.elapsed.inMilliseconds}ms for ${addresses.length} entries');
-  }
-
-  @override
-  Future<void> updateAddress(int id, AddressDetails? address) async {
-    final batch = _db.batch();
-    batch.delete(addressTable, where: 'id = ?', whereArgs: [id]);
-    _batchInsertAddress(batch, address);
-    await batch.commit(noResult: true);
-  }
-
-  void _batchInsertAddress(Batch batch, AddressDetails? address) {
-    if (address == null) return;
-    batch.insert(
-      addressTable,
-      address.toDbMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  // vaults
-
-  @override
-  Future<void> clearVaults() async {
-    final count = await _db.delete(vaultTable, where: '1');
-    debugPrint('$runtimeType clearVaults deleted $count rows');
-  }
-
-  @override
-  Future<Set<VaultDetails>> loadAllVaults() async {
-    final result = <VaultDetails>{};
-    final cursor = await _db.queryCursor(vaultTable, bufferSize: _queryCursorBufferSize);
-    while (await cursor.moveNext()) {
-      result.add(VaultDetails.fromMap(cursor.current));
-    }
-    return result;
-  }
-
-  @override
-  Future<void> addVaults(Set<VaultDetails> rows) async {
-    if (rows.isEmpty) return;
-    final batch = _db.batch();
-    rows.forEach((row) => _batchInsertVault(batch, row));
-    await batch.commit(noResult: true);
-  }
-
-  @override
-  Future<void> updateVault(String oldName, VaultDetails row) async {
-    final batch = _db.batch();
-    batch.delete(vaultTable, where: 'name = ?', whereArgs: [oldName]);
-    _batchInsertVault(batch, row);
-    await batch.commit(noResult: true);
-  }
-
-  void _batchInsertVault(Batch batch, VaultDetails row) {
-    batch.insert(
-      vaultTable,
-      row.toDbMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  @override
-  Future<void> removeVaults(Set<VaultDetails> rows) async {
-    if (rows.isEmpty) return;
-
-    // using array in `whereArgs` and using it with `where arg IN ?` is a pain, so we prefer `batch` instead
-    final batch = _db.batch();
-    rows.map((v) => v.name).forEach((name) => batch.delete(vaultTable, where: 'name = ?', whereArgs: [name]));
-    await batch.commit(noResult: true);
   }
 
   // trash

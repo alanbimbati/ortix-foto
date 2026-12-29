@@ -34,8 +34,6 @@ class const EmbeddedDataOpener({
   Future<void> _openEmbeddedData(BuildContext context, OpenEmbeddedDataNotification notification) async {
     late Map fields;
     switch (notification.source) {
-      case .c2paResource:
-        fields = await embeddedDataService.extractC2paResource(entry, notification.dataUri!);
       case .exifThumbnail:
         fields = await embeddedDataService.extractExifThumbnail(entry);
       case .googleDevice:

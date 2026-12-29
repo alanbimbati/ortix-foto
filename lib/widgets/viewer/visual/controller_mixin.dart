@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:aves/app_mode.dart';
 import 'package:aves/model/device.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/multipage.dart';
@@ -64,31 +63,8 @@ mixin EntryViewControllerMixin<T extends StatefulWidget> on State<T> {
     initEntryControllers(entry);
   }
 
-  SlideshowVideoPlayback? get videoPlaybackOverride {
-    if (!mounted) return null;
-    final appMode = context.read<ValueNotifier<AppMode>>().value;
-    switch (appMode) {
-      case .screenSaver:
-        return settings.screenSaverVideoPlayback;
-      case .slideshow:
-        return settings.slideshowVideoPlayback;
-      default:
-        return null;
-    }
-  }
-
   bool get videoAutoPlayEnabled {
     if (!isViewingImage) return false;
-
-    switch (videoPlaybackOverride) {
-      case .skip:
-        return false;
-      case .playMuted:
-      case .playWithSound:
-        return true;
-      case null:
-        break;
-    }
 
     switch (settings.videoAutoPlayMode) {
       case .disabled:
@@ -102,16 +78,6 @@ mixin EntryViewControllerMixin<T extends StatefulWidget> on State<T> {
   bool get shouldAutoPlayVideoMuted {
     if (videoMutedOverride != null) {
       return videoMutedOverride!;
-    }
-
-    switch (videoPlaybackOverride) {
-      case .skip:
-      case .playWithSound:
-        return false;
-      case .playMuted:
-        return true;
-      case null:
-        break;
     }
 
     switch (settings.videoAutoPlayMode) {
@@ -231,13 +197,6 @@ mixin EntryViewControllerMixin<T extends StatefulWidget> on State<T> {
 
   Future<void> updatePictureInPicture(BuildContext context) async {
     if (!device.supportPictureInPicture) return;
-
-    final appMode = context.mounted ? context.read<ValueNotifier<AppMode>>().value : null;
-    if (appMode == .screenSaver) {
-      // `Floating` plugin is not bound to activity,
-      // and there is no user interaction in this mode anyway
-      return;
-    }
 
     if (context.mounted && settings.videoBackgroundMode == VideoBackgroundMode.pip) {
       final playingController = context.read<VideoConductor>().getPlayingController();

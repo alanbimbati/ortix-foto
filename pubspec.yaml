@@ -1,18 +1,10 @@
 name: aves
-description: A visual media gallery and metadata explorer app.
-repository: https://github.com/deckerst/aves
+description: Ortix Foto, galleria leggera derivata da Aves (BSD-3-Clause, Thibault Deckers).
 publish_to: none
 
-# version bump checklist:
-# - increase app version       /pubspec.yaml
-# - edit GitHub changelog:     /CHANGELOG.md
-# - edit Play Store changelog: /whatsnew/whatsnew-en-US
-# - run `scripts/apply_version_bump.sh`
-version: 1.15.14+188
+version: 0.1.2+3
 
 environment:
-  # this project bundles Flutter SDK via `flutter_wrapper`
-  # cf https://github.com/passsy/flutter_wrapper
   flutter: 3.50.3
   sdk: ">=3.14.2 <4.0.0"
 
@@ -21,66 +13,37 @@ platforms:
 
 workspace:
   - plugins/aves_magnifier
-  - plugins/aves_map
   - plugins/aves_model
   - plugins/aves_report
-  - plugins/aves_report_crashlytics
+  - plugins/aves_report_console
   - plugins/aves_screen_state
-  - plugins/aves_services
-  - plugins/aves_services_google
   - plugins/aves_ui
   - plugins/aves_utils
   - plugins/aves_video
   - plugins/aves_video_exo
-  - plugins/aves_video_mpv
 
-# use `scripts/apply_flavor_{flavor}.sh` to set the right dependencies for the flavor
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
   aves_magnifier:
     path: plugins/aves_magnifier
-  aves_map:
-    path: plugins/aves_map
   aves_model:
     path: plugins/aves_model
   aves_report:
     path: plugins/aves_report
   aves_report_platform:
-    path: plugins/aves_report_crashlytics
-  aves_screen_state:
-    path: plugins/aves_screen_state
-  aves_services:
-    path: plugins/aves_services
-  aves_services_platform:
-    path: plugins/aves_services_google
+    path: plugins/aves_report_console
   aves_video:
     path: plugins/aves_video
-  #  aves_video_exo:
-  #    path: plugins/aves_video_exo
-  aves_video_mpv:
-    path: plugins/aves_video_mpv
+  aves_video_exo:
+    path: plugins/aves_video_exo
   aves_ui:
     path: plugins/aves_ui
   aves_utils:
     path: plugins/aves_utils
   collection:
-  community_charts_flutter:
-    git:
-      url: https://github.com/deckerst/flutter_community_charts.git
-      ref: aves
-      path: community_charts_flutter
-  connectivity_plus:
-  country_code:
   csv:
-  custom_rounded_rectangle_border:
   device_info_plus:
-  dlna_dart:
-    git:
-      url: https://github.com/deckerst/dlna-dart.git
-      ref: aves
   dynamic_color:
   equatable:
   event_bus:
@@ -92,61 +55,36 @@ dependencies:
     git:
       url: https://github.com/deckerst/floating.git
       ref: agp9
-  fluster:
   flutter_displaymode:
   flutter_highlight:
-  flutter_hijri_rrule:
-    git:
-      url: https://github.com/deckerst/flutter_hijri_rrule
-      ref: aves
-  flutter_localizations_plus:
-    git:
-      url: https://github.com/deckerst/flutter_localizations_plus.git
-  flutter_map:
   flutter_markdown_plus:
   flutter_staggered_animations:
     git:
       url: https://github.com/deckerst/flutter_staggered_animations
       ref: aves
   get_it:
-  gpx:
   highlight:
-  http:
   intl:
-  intl4x:
   latlong2:
   leak_tracker:
-  local_auth:
   material_color_utilities:
   flutter_material_design_icons:
   material_symbols_icons:
   material_ui:
-  network_info_plus:
   overlay_support:
     git:
       url: https://github.com/deckerst/overlay_support.git
       ref: aves
   package_info_plus:
-  panorama:
-    git:
-      url: https://github.com/deckerst/aves_panorama.git
-      ref: aves
   path:
-  pattern_lock:
-  pdf:
   percent_indicator:
     git:
       url: https://github.com/deckerst/flutter_percent_indicator.git
       ref: aves
   permission_handler:
-  pin_code_fields:
-  printing:
-  proj4dart:
   provider:
   screen_brightness:
-  shamsi_date:
   shared_preferences:
-  shelf:
   smooth_page_indicator:
   sqflite:
   stack_trace:
@@ -155,25 +93,12 @@ dependencies:
       url: https://github.com/deckerst/aves_streams_channel.git
   synchronized:
   url_launcher:
-  # `vector_map_tiles` v10.0.0-beta API is unclear to provide sprites
-  # TODO TLAD migrate to `flutter_mapigrade`
-  vector_map_tiles: ^9.0.0-beta
   vector_math:
-  vector_tile_renderer:
   volume_controller:
   xml:
 
-dependency_overrides:
-  media_kit_video:
-    git:
-      url: https://github.com/deckerst/media-kit.git
-      path: media_kit_video
-      ref: video_controller_disposal
-
 dev_dependencies:
   flutter_test:
-    sdk: flutter
-  flutter_driver:
     sdk: flutter
   flutter_lints:
   shared_preferences_platform_interface:
@@ -182,27 +107,8 @@ dev_dependencies:
 flutter:
   assets:
     - assets/
-    - assets/flags/
-    - assets/map_samples/
   generate: true
   uses-material-design: true
-
-################################################################################
-# Localization
-
-# language files:
-# - /lib/l10n/app_{language}.arb
-# - /android/app/src/main/res/values-{language}/strings.xml
-# - edit locale name in /lib/widgets/settings/language/locales.dart
-
-# generate `AppLocalizations`
-# % ./flutterw gen-l10n
-
-################################################################################
-# Test driver
-
-# generate screenshots (profile mode, specific collection):
-# % ./flutterw drive --flavor play -t test_driver/driver_screenshots.dart --profile
 
 ################################################################################
 # Adaptations

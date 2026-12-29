@@ -4,17 +4,20 @@ import android.content.Context
 import deckers.thibault.aves.channel.streams.BaseStreamHandler
 import deckers.thibault.aves.model.provider.MediaStoreImageProvider
 import deckers.thibault.aves.utils.LogUtils
+import it.ortix.foto.FiltroCartelle
 import kotlinx.coroutines.launch
 
 class MediaStoreStreamHandler(private val context: Context, arguments: Any?) : BaseStreamHandler() {
     // knownEntries: map of contentId -> dateModifiedMillis
     private var knownEntries: Map<Long?, Long?>? = null
     private var directory: String? = null
+    private var roots: List<String>? = null
 
     init {
         if (arguments is Map<*, *>) {
             knownEntries = (arguments["knownEntries"] as? Map<*, *>?)?.map { (it.key as Number?)?.toLong() to (it.value as Number?)?.toLong() }?.toMap()
             directory = arguments["directory"] as String?
+            roots = (arguments["roots"] as? List<*>)?.filterIsInstance<String>()
         }
     }
 
@@ -25,7 +28,7 @@ class MediaStoreStreamHandler(private val context: Context, arguments: Any?) : B
     }
 
     private fun fetchAll() {
-        MediaStoreImageProvider().fetchAll(context, knownEntries ?: emptyMap(), directory) { success(it) }
+        MediaStoreImageProvider().fetchAll(context, knownEntries ?: emptyMap(), directory, FiltroCartelle.da(context, roots)) { success(it) }
         endOfStream()
     }
 

@@ -1,6 +1,5 @@
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/ref/mime_types.dart';
-import 'package:aves/services/media/enums.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/utils/mime_utils.dart';
 import 'package:aves/view/view.dart';
@@ -8,7 +7,6 @@ import 'package:aves/widgets/common/basic/scaffold.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/grid/theme.dart';
 import 'package:aves/widgets/settings/common/switch_icon.dart';
-import 'package:aves/widgets/settings/common/tiles/multi_selection.dart';
 import 'package:aves/widgets/settings/common/tiles/single_selection.dart';
 import 'package:aves/widgets/settings/common/tiles/switch_list.dart';
 import 'package:aves/widgets/settings/settings_definition.dart';
@@ -27,7 +25,6 @@ class const ThumbnailOverlayPage({super.key}) extends StatelessWidget {
     SettingKeys.showThumbnailVideoDurationKey,
     SettingKeys.showThumbnailFavouriteKey,
     SettingKeys.showThumbnailRatingKey,
-    SettingKeys.thumbnailCredentialValidityKey,
     SettingKeys.thumbnailLocationIconKey,
     SettingKeys.thumbnailTagIconKey,
   ];
@@ -114,7 +111,6 @@ class const ThumbnailOverlayPage({super.key}) extends StatelessWidget {
             ),
             SettingsTileThumbnailLocationIcon().build(context),
             SettingsTileThumbnailTagIcon().build(context),
-            SettingsTileThumbnailCredentialValidity().build(context),
           ],
         ),
       ),
@@ -172,28 +168,6 @@ class SettingsTileThumbnailTagIcon extends SettingsTile {
       key: ValueKey(iconType),
       iconBuilder: (context) => Icon(iconType.getIcon(context)),
       disabled: iconType == .none,
-    );
-  }
-}
-
-class SettingsTileThumbnailCredentialValidity extends SettingsTile {
-  @override
-  List<String> get settingKeys => [SettingKeys.thumbnailCredentialValidityKey];
-
-  @override
-  String title(BuildContext context) => context.l10n.settingsThumbnailShowCredentialValidity;
-
-  static const _options = <C2paValidity>[.trusted, .valid, .invalid, .unknown];
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsMultiSelectionListTile<C2paValidity>(
-      values: _options,
-      getName: (context, v) => v.getText(context),
-      selector: (context, s) => s.thumbnailCredentialValidity,
-      onSelection: (v) => settings.thumbnailCredentialValidity = v,
-      tileTitle: title,
-      optionLeadingBuilder: (v) => v.getIconData(),
     );
   }
 }

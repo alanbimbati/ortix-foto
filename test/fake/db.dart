@@ -4,10 +4,8 @@ import 'package:aves/model/dynamic_albums.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/favourites.dart';
 import 'package:aves/model/filters/filters.dart';
-import 'package:aves/model/metadata/address.dart';
 import 'package:aves/model/metadata/catalog.dart';
 import 'package:aves/model/metadata/trash.dart';
-import 'package:aves/model/vaults/details.dart';
 import 'package:flutter/foundation.dart';
 import 'package:test/fake.dart';
 
@@ -64,22 +62,6 @@ class FakeAvesDb extends Fake implements LocalMediaDb {
 
   @override
   Future<void> updateCatalogMetadata(int id, CatalogMetadata? metadata) => SynchronousFuture(null);
-
-  // address
-
-  @override
-  Future<Set<AddressDetails>> loadAddresses() => SynchronousFuture({});
-
-  @override
-  Future<void> saveAddresses(Set<AddressDetails> addresses) => SynchronousFuture(null);
-
-  @override
-  Future<void> updateAddress(int id, AddressDetails? address) => SynchronousFuture(null);
-
-  // vaults
-
-  @override
-  Future<Set<VaultDetails>> loadAllVaults() => SynchronousFuture({});
 
   // trash
 

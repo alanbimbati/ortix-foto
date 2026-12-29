@@ -1,4 +1,3 @@
-import 'package:aves/app_flavor.dart';
 import 'package:aves/model/app/dependencies.dart';
 import 'package:aves/ref/brand_colors.dart';
 import 'package:aves/theme/colors.dart';
@@ -27,7 +26,7 @@ class _LicensesState extends State<Licenses> {
   void initState() {
     super.initState();
     _platform = List<Dependency>.of(Dependencies.androidDependencies);
-    _flutterPlugins = List<Dependency>.of(Dependencies.flutterPlugins(context.read<AppFlavor>()));
+    _flutterPlugins = List<Dependency>.of(Dependencies.flutterPlugins);
     _flutterPackages = List<Dependency>.of(Dependencies.flutterPackages);
     _dartPackages = List<Dependency>.of(Dependencies.dartPackages);
     _sortPackages();

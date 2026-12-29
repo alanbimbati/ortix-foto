@@ -1,16 +1,14 @@
 import 'dart:async';
 
-import 'package:aves/locale/aves_locale.dart';
+import 'package:aves/view/view.dart';
 import 'package:aves/model/settings/enums/coordinate_format.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/ref/poi.dart';
 import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/icons.dart';
-import 'package:aves/view/view.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/settings/common/tile_leading.dart';
 import 'package:aves/widgets/settings/common/tiles/single_selection.dart';
-import 'package:aves/widgets/settings/common/tiles/switch_list.dart';
 import 'package:aves/widgets/settings/language/locale_tile.dart';
 import 'package:aves/widgets/settings/settings_definition.dart';
 import 'package:aves_model/aves_model.dart';
@@ -33,10 +31,8 @@ class LanguageSection extends SettingsSection {
   @override
   Future<List<SettingsTile>> tiles(BuildContext context) => Future.value([
     SettingsTileLanguageLocale(),
-    SettingsTileLanguageCalendar(),
     SettingsTileLanguageCoordinateFormat(),
     SettingsTileLanguageUnitSystem(),
-    SettingsTileLanguageNumerals(),
   ]);
 }
 
@@ -49,27 +45,6 @@ class SettingsTileLanguageLocale extends SettingsTile {
 
   @override
   Widget build(BuildContext context) => const LocaleTile();
-}
-
-class SettingsTileLanguageCalendar extends SettingsTile {
-  @override
-  List<String> get settingKeys => [SettingKeys.calendarKey];
-
-  @override
-  String title(BuildContext context) => context.l10n.settingsCalendarTile;
-
-  @override
-  Widget build(BuildContext context) => SettingsSelectionListTile<ACalendar>(
-    values: const [.gregorian, .hijriTbla, .hijriUmalqura, .persian],
-    getName: (context, v) => v.getName(context),
-    selector: (context, s) => s.calendar,
-    onSelection: (v) => settings.calendar = v,
-    tileTitle: title,
-    optionSubtitleBuilder: (v) {
-      final locale = settings.avesLocale.copyWith(calendar: v);
-      return locale.yMMMMd(DateTime.now());
-    },
-  );
 }
 
 class SettingsTileLanguageCoordinateFormat extends SettingsTile {
@@ -109,17 +84,3 @@ class SettingsTileLanguageUnitSystem extends SettingsTile {
   );
 }
 
-class SettingsTileLanguageNumerals extends SettingsTile {
-  @override
-  List<String> get settingKeys => [SettingKeys.forceWesternArabicNumeralsKey];
-
-  @override
-  String title(BuildContext context) => context.l10n.settingsForceWesternArabicNumeralsTile;
-
-  @override
-  Widget build(BuildContext context) => SettingsSwitchListTile(
-    selector: (context, s) => s.forceWesternArabicNumerals,
-    onChanged: (v) => settings.forceWesternArabicNumerals = v,
-    title: title,
-  );
-}

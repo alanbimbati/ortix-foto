@@ -1,6 +1,4 @@
 import 'package:aves/model/entry/extensions/keys.dart';
-import 'package:aves/services/geocoding_service.dart';
-import 'package:aves/services/media/enums.dart';
 import 'package:flutter/foundation.dart';
 
 typedef DateAndZone = (int dateMillis, int? timeZoneOffsetMinutes);
@@ -17,7 +15,6 @@ class CatalogMetadata({
   final bool isMotionPhoto = false,
   final bool isHdr = false,
   final bool isSlowMotion = false,
-  final C2paValidity c2paValidity = .unknown,
   double? latitude,
   double? longitude,
   var int rating = 0,
@@ -25,7 +22,6 @@ class CatalogMetadata({
   final String? xmpTitle,
 }) {
   double? latitude, longitude;
-  Address? address;
 
   // less lenient than Flutter's `precisionErrorTolerance` (1e-10)
   static const double _precisionErrorTolerance = 1e-9;
@@ -38,9 +34,6 @@ class CatalogMetadata({
   static const _isMotionPhotoMask = 1 << 5;
   static const _isHdr = 1 << 6; // for images: embedded HDR gainmap, for videos: HDR color transfer
   static const _isSlowMotion = 1 << 7;
-  static const _areCredentialsPresent = 1 << 8;
-  static const _areCredentialsValid = 1 << 9;
-  static const _areCredentialsTrusted = 1 << 10;
 
   this {
     // Geocoder throws an `IllegalArgumentException` when a coordinate has a funky value like `1.7056881853375E7`
@@ -79,7 +72,6 @@ class CatalogMetadata({
       isMotionPhoto: isMotionPhoto,
       isHdr: isHdr,
       isSlowMotion: isSlowMotion ?? this.isSlowMotion,
-      c2paValidity: c2paValidity,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       rating: rating,
@@ -102,11 +94,6 @@ class CatalogMetadata({
       isMotionPhoto: flags & _isMotionPhotoMask != 0,
       isHdr: flags & _isHdr != 0,
       isSlowMotion: flags & _isSlowMotion != 0,
-      c2paValidity: _toC2paValidity(
-        flags & _areCredentialsPresent != 0,
-        flags & _areCredentialsValid != 0,
-        flags & _areCredentialsTrusted != 0,
-      ),
       latitude: map[EntryFields.latitude],
       longitude: map[EntryFields.longitude],
       rating: map[EntryFields.rating] ?? 0,
@@ -115,28 +102,7 @@ class CatalogMetadata({
     );
   }
 
-  static C2paValidity _toC2paValidity(bool present, bool valid, bool trusted) {
-    if (trusted) return .trusted;
-    if (valid) return .valid;
-    if (present) return .invalid;
-    return .unknown;
-  }
-
-  static (bool present, bool valid, bool trusted) _toCredentialFlags(C2paValidity validity) {
-    switch (validity) {
-      case .unknown:
-        return (false, false, false);
-      case .invalid:
-        return (true, false, false);
-      case .valid:
-        return (true, true, false);
-      case .trusted:
-        return (true, true, true);
-    }
-  }
-
   Map<String, Object?> toMap() {
-    final (areCredentialsPresent, areCredentialsValid, areCredentialsTrusted) = _toCredentialFlags(c2paValidity);
     return {
       EntryFields.id: id,
       EntryFields.dateMillis: dateMillis,
@@ -149,10 +115,7 @@ class CatalogMetadata({
           (isMultiPage ? _isMultiPageMask : 0) |
           (isMotionPhoto ? _isMotionPhotoMask : 0) |
           (isHdr ? _isHdr : 0) |
-          (isSlowMotion ? _isSlowMotion : 0) |
-          (areCredentialsPresent ? _areCredentialsPresent : 0) |
-          (areCredentialsValid ? _areCredentialsValid : 0) |
-          (areCredentialsTrusted ? _areCredentialsTrusted : 0),
+          (isSlowMotion ? _isSlowMotion : 0),
       EntryFields.latitude: latitude,
       EntryFields.longitude: longitude,
       EntryFields.rating: rating,
@@ -167,6 +130,6 @@ class CatalogMetadata({
   String toString() =>
       '$runtimeType#${shortHash(this)}{id=$id, dateMillis=$dateMillis timeZoneOffsetMinutes=$timeZoneOffsetMinutes'
       ', isAnimated=$isAnimated, isFlipped=$isFlipped, isGeotiff=$isGeotiff, is360=$is360, isMultiPage=$isMultiPage'
-      ', isMotionPhoto=$isMotionPhoto, isHdr=$isHdr, isSlowMotion=$isSlowMotion, c2paValidity=$c2paValidity'
+      ', isMotionPhoto=$isMotionPhoto, isHdr=$isHdr, isSlowMotion=$isSlowMotion'
       ', latitude=$latitude, longitude=$longitude, rating=$rating, xmpSubjects=$xmpSubjects, xmpTitle=$xmpTitle}';
 }

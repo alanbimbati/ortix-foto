@@ -4,13 +4,11 @@ import 'package:aves/model/covers.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/catalog.dart';
 import 'package:aves/model/entry/extensions/keys.dart';
-import 'package:aves/model/entry/extensions/location.dart';
 import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/model/entry/sort.dart';
 import 'package:aves/model/favourites.dart';
 import 'package:aves/model/filters/container/album_group.dart';
 import 'package:aves/model/filters/container/tag_group.dart';
-import 'package:aves/model/filters/covered/location.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/filters/trash.dart';
@@ -23,17 +21,11 @@ import 'package:aves/model/source/album.dart';
 import 'package:aves/model/source/analysis_controller.dart';
 import 'package:aves/model/source/events.dart';
 import 'package:aves/model/source/filter_summary.dart';
-import 'package:aves/model/source/location/country.dart';
-import 'package:aves/model/source/location/location.dart';
-import 'package:aves/model/source/location/place.dart';
-import 'package:aves/model/source/location/state.dart';
 import 'package:aves/model/source/tag.dart';
 import 'package:aves/model/source/trash.dart';
-import 'package:aves/model/vaults/vaults.dart';
-import 'package:aves/services/analysis_service.dart';
 import 'package:aves/services/common/image_op_events.dart';
+import 'package:aves/ortix/folder_filter.dart';
 import 'package:aves/services/common/services.dart';
-import 'package:aves/widgets/aves_app.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:aves_utils/aves_utils.dart';
 import 'package:collection/collection.dart';
@@ -73,7 +65,7 @@ mixin SourceBase {
   FilterSummary computeFilterSummary(CollectionFilter filter);
 }
 
-abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, PlaceMixin, StateMixin, LocationMixin, TagMixin, TrashMixin {
+abstract class CollectionSource with SourceBase, AlbumMixin, TagMixin, TrashMixin {
   static const fullScope = <CollectionFilter>{};
 
   new() {
@@ -93,7 +85,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
         _onFilterVisibilityChanged(newlyVisibleFilters);
       }
     });
-    vaults.lockStateChangeNotifier.addListener(_onVaultsChanged);
   }
 
   @mustCallSuper
@@ -103,7 +94,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
     }
     stateNotifier.dispose();
     progressNotifier.dispose();
-    vaults.lockStateChangeNotifier.removeListener(_onVaultsChanged);
     _disposeAllEntries();
   }
 
@@ -153,7 +143,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
 
   Set<CollectionFilter> _getAppHiddenFilters() => {
     ...settings.hiddenFilters,
-    ...vaults.vaultDirectories.where(vaults.isLocked).map((v) => StoredAlbumFilter(v, null)),
   };
 
   Iterable<AvesEntry> _applyHiddenFilters(Iterable<AvesEntry> entries) {
@@ -172,9 +161,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
   void _invalidate({Set<AvesEntry>? entries, bool notify = true}) {
     invalidateEntries();
     invalidateAlbumFilterSummary(entries: entries, notify: notify);
-    invalidateCountryFilterSummary(entries: entries, notify: notify);
-    invalidatePlaceFilterSummary(entries: entries, notify: notify);
-    invalidateStateFilterSummary(entries: entries, notify: notify);
     invalidateTagFilterSummary(entries: entries, notify: notify);
   }
 
@@ -190,7 +176,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
     // it is possible for entries hidden by a filter type, to have an impact on other types
     // e.g. given a sole entry for country C and tag T, hiding T should make C disappear too
     updateDirectories();
-    invalidateLocations();
     invalidateTags();
   }
 
@@ -301,7 +286,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
       final id = entry.id;
       await localMediaDb.updateEntry(id, entry);
       await localMediaDb.updateCatalogMetadata(id, entry.catalogMetadata);
-      await localMediaDb.updateAddress(id, entry.addressDetails);
       await localMediaDb.updateTrash(id, entry.trashDetails);
     }
   }
@@ -312,10 +296,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
 
     final group = albumGrouping.getFilterParent(oldFilter);
     final pinned = settings.pinnedFilters.contains(oldFilter);
-
-    if (vaults.isVault(sourceAlbum)) {
-      await vaults.rename(sourceAlbum, destinationAlbum);
-    }
 
     final existingCover = covers.of(oldFilter);
     await covers.set(
@@ -409,7 +389,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
       });
       await localMediaDb.insertEntries(movedEntries);
       await localMediaDb.saveCatalogMetadata(movedEntries.map((entry) => entry.catalogMetadata).nonNulls.toSet());
-      await localMediaDb.saveAddresses(movedEntries.map((entry) => entry.addressDetails).nonNulls.toSet());
     } else {
       await Future.forEach<MoveOpEvent>(movedOps, (movedOp) async {
         final newFields = movedOp.newFields;
@@ -443,6 +422,11 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
     invalidateAlbumFilterSummary(directories: fromAlbums);
     _invalidate(entries: movedEntries);
     eventBus.fire(EntryMovedEvent(moveType, movedEntries));
+
+    // chi finisce in una cartella che l'app non mostra esce dall'indice; il file resta dov'è
+    final folderFilter = FolderFilter.current();
+    final outsideUris = movedEntries.where((entry) => !entry.trashed && !folderFilter.accepts(entry.path)).map((entry) => entry.uri).toSet();
+    if (outsideUris.isNotEmpty) await removeEntries(outsideUris, includeTrash: false);
   }
 
   Future<void> updateAfterRename({
@@ -504,62 +488,21 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
       onCatalogMetadataChanged();
     }
 
-    if (dataTypes.contains(EntryDataType.address)) {
-      await Future.forEach(entries, (entry) async {
-        await entry.locate(background: background, force: true, geocoderLocale: settings.avesLocale);
-        await localMediaDb.updateAddress(entry.id, entry.addressDetails);
-      });
-      onAddressMetadataChanged();
-    }
-
     updateDerivedFilters(entries);
     eventBus.fire(EntryRefreshedEvent(entries));
   }
 
   Future<void> analyze(AnalysisController? analysisController, {Set<AvesEntry>? entries}) async {
-    // not only visible entries, as hidden and vault items may be analyzed
+    // not only visible entries, as hidden items may be analyzed
     final todoEntries = entries ?? allEntries;
     final defaultAnalysisController = AnalysisController();
     final _analysisController = analysisController ?? defaultAnalysisController;
-    final force = _analysisController.force;
     if (!_analysisController.isStopping) {
-      var startAnalysisService = false;
-      if (_analysisController.canStartService && settings.canUseAnalysisService) {
-        // cataloguing
-        if (!startAnalysisService) {
-          final opCount = (force ? todoEntries : todoEntries.where(TagMixin.catalogEntriesTest)).length;
-          startAnalysisService = opCount > TagMixin.commitCountThreshold;
-        }
-        // ignore locating countries
-        // locating places
-        if (!startAnalysisService && await availability.canLocatePlaces) {
-          final opCount = (force ? todoEntries.where((entry) => entry.hasGps) : todoEntries.where(LocationMixin.locatePlacesTest)).length;
-          startAnalysisService = opCount > LocationMixin.commitCountThreshold;
-        }
-      }
-
-      debugPrint('analyze ${todoEntries.length} entries, force=$force, starting service=$startAnalysisService');
-      if (startAnalysisService) {
-        final lifecycleState = AvesApp.lifecycleStateNotifier.value;
-        switch (lifecycleState) {
-          case .resumed:
-          case .inactive:
-            await AnalysisService.startService(
-              force: force,
-              entryIds: entries?.map((entry) => entry.id).toList(),
-            );
-          default:
-            unawaited(reportService.log('analysis service not started because app is in state=$lifecycleState'));
-        }
-      } else {
-        // explicit GC before cataloguing multiple items
-        await deviceService.requestGarbageCollection();
-        if (await catalogEntries(_analysisController, todoEntries)) {
-          updateDerivedFilters(todoEntries);
-        }
-        if (await locateEntries(_analysisController, todoEntries)) {
-          updateDerivedFilters(todoEntries);
-        }
+      debugPrint('analyze ${todoEntries.length} entries, force=${_analysisController.force}');
+      // explicit GC before cataloguing multiple items
+      await deviceService.requestGarbageCollection();
+      if (await catalogEntries(_analysisController, todoEntries)) {
+        updateDerivedFilters(todoEntries);
       }
     }
     defaultAnalysisController.dispose();
@@ -594,12 +537,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
     switch (filter) {
       case AlbumBaseFilter _:
         return albumEntryCount(filter);
-      case LocationFilter(level: LocationLevel.country):
-        return countryEntryCount(filter);
-      case LocationFilter(level: LocationLevel.state):
-        return stateEntryCount(filter);
-      case LocationFilter(level: LocationLevel.place):
-        return placeEntryCount(filter);
       case TagBaseFilter _:
         return tagEntryCount(filter);
     }
@@ -610,12 +547,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
     switch (filter) {
       case AlbumBaseFilter _:
         return albumSize(filter);
-      case LocationFilter(level: LocationLevel.country):
-        return countrySize(filter);
-      case LocationFilter(level: LocationLevel.state):
-        return stateSize(filter);
-      case LocationFilter(level: LocationLevel.place):
-        return placeSize(filter);
       case TagBaseFilter _:
         return tagSize(filter);
     }
@@ -626,12 +557,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
     switch (filter) {
       case AlbumBaseFilter _:
         return albumRecentEntry(filter);
-      case LocationFilter(level: LocationLevel.country):
-        return countryRecentEntry(filter);
-      case LocationFilter(level: LocationLevel.state):
-        return stateRecentEntry(filter);
-      case LocationFilter(level: LocationLevel.place):
-        return placeRecentEntry(filter);
       case TagBaseFilter _:
         return tagRecentEntry(filter);
     }
@@ -655,11 +580,6 @@ abstract class CollectionSource with SourceBase, AlbumMixin, CountryMixin, Place
       final candidateEntries = visibleEntries.where((entry) => newlyVisibleFilters.any((f) => f.test(entry))).toSet();
       analyze(null, entries: candidateEntries);
     }
-  }
-
-  void _onVaultsChanged() {
-    final newlyVisibleFilters = vaults.vaultDirectories.whereNot(vaults.isLocked).map((v) => StoredAlbumFilter(v, null)).toSet();
-    _onFilterVisibilityChanged(newlyVisibleFilters);
   }
 }
 

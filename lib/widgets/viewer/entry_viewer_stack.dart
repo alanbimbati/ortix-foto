@@ -5,23 +5,19 @@ import 'package:aves/app_mode.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/multipage.dart';
 import 'package:aves/model/entry/extensions/props.dart';
-import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/filters/trash.dart';
 import 'package:aves/model/highlight.dart';
 import 'package:aves/model/settings/enums/accessibility_timeout.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
-import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/widgets/aves_app.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
-import 'package:aves/widgets/common/behaviour/routes.dart';
 import 'package:aves/widgets/common/providers/viewer_entry_provider.dart';
-import 'package:aves/widgets/home/home_page.dart';
 import 'package:aves/widgets/viewer/action/video_action_delegate.dart';
 import 'package:aves/widgets/viewer/controls/controller.dart';
 import 'package:aves/widgets/viewer/controls/notifications.dart';
@@ -30,8 +26,6 @@ import 'package:aves/widgets/viewer/hero.dart';
 import 'package:aves/widgets/viewer/multipage/conductor.dart';
 import 'package:aves/widgets/viewer/overlay/bottom/bottom.dart';
 import 'package:aves/widgets/viewer/overlay/bottom/locked.dart';
-import 'package:aves/widgets/viewer/overlay/bottom/panorama.dart';
-import 'package:aves/widgets/viewer/overlay/bottom/slideshow_buttons.dart';
 import 'package:aves/widgets/viewer/overlay/bottom/video/video.dart';
 import 'package:aves/widgets/viewer/overlay/top/top.dart';
 import 'package:aves/widgets/viewer/page_entry_builder.dart';
@@ -127,7 +121,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
     _viewLocked.addListener(_onViewLockedChanged);
     _videoActionDelegate = VideoActionDelegate(collection: collection);
     _playingVideoControllerNotifier = context.read<VideoConductor>().playingVideoControllerNotifier..addListener(_onPlayingVideoControllerChanged);
-    vaults.lockStateChangeNotifier.addListener(_onVaultsChanged);
 
     _initAnimations();
     initEntryControllers(entry);
@@ -151,7 +144,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
     _disposeAnimations();
 
     _playingVideoControllerNotifier.removeListener(_onPlayingVideoControllerChanged);
-    vaults.lockStateChangeNotifier.removeListener(_onVaultsChanged);
     updatePictureInPicture(context);
     _videoActionDelegate.dispose();
     _overlayVisible.dispose();
@@ -392,21 +384,10 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
   }
 
   List<Widget> _buildOverlays(Size availableSize) {
-    final appMode = context.read<ValueNotifier<AppMode>>().value;
-    switch (appMode) {
-      case .screenSaver:
-        return [];
-      case .slideshow:
-        return [
-          _buildViewerTopOverlay(availableSize),
-          _buildSlideshowBottomOverlay(availableSize),
-        ];
-      default:
-        return [
-          _buildViewerTopOverlay(availableSize),
-          _buildViewerBottomOverlay(availableSize),
-        ];
-    }
+    return [
+      _buildViewerTopOverlay(availableSize),
+      _buildViewerBottomOverlay(availableSize),
+    ];
   }
 
   Widget _buildViewerLockedBottomOverlay() {
@@ -416,23 +397,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
       ),
       child: ViewerLockedOverlay(
         animationController: _overlayAnimationController,
-      ),
-    );
-  }
-
-  Widget _buildSlideshowBottomOverlay(Size availableSize) {
-    return TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(
-        preferBelow: false,
-      ),
-      child: Align(
-        alignment: .bottomEnd,
-        child: SlideshowBottomOverlay(
-          animationController: _overlayAnimationController,
-          availableSize: availableSize,
-          viewInsets: _frozenViewInsets,
-          viewPadding: _frozenViewPadding,
-        ),
       ),
     );
   }
@@ -505,11 +469,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
                 },
               ),
             );
-          } else if (targetEntry.is360) {
-            child = PanoramaOverlay(
-              entry: targetEntry,
-              scale: _overlayButtonScaleAnimation,
-            );
           }
           return child != null
               ? ExtraBottomOverlay(
@@ -574,8 +533,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
   bool _handleNotification(Notification notification) {
     if (notification is SelectFilterNotification) {
       _goToCollection(notification.filter);
-    } else if (notification is CastNotification) {
-      _cast(notification.enabled);
     } else if (notification is FullImageLoadedNotification) {
       // microtask so that listeners do not trigger during build
       scheduleMicrotask(() {
@@ -648,21 +605,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
       return false;
     }
     return true;
-  }
-
-  Future<void> _cast(bool enabled) async {
-    if (enabled) {
-      final entries = collection?.sortedEntries;
-      if (entries != null) {
-        await viewerController.initCast(context, entries);
-        final entry = entryNotifier.value;
-        if (entry != null) {
-          await viewerController.castEntry(entry);
-        }
-      }
-    } else {
-      await viewerController.stopCast();
-    }
   }
 
   Future<void> _onVideoAction({
@@ -848,10 +790,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
     _isEntryTracked = false;
     await pauseVideoControllers();
     await initEntryControllers(newEntry);
-
-    if (viewerController.isCasting && newEntry != null) {
-      await viewerController.castEntry(newEntry);
-    }
   }
 
   void _onEntryChanged() {
@@ -931,8 +869,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
       isStatusBarVisibleNotifier.addListener(onStatusBarVisibleChanged);
     }
 
-    await viewerController.stopCast();
-
     try {
       switch (settings.maxBrightness) {
         case .never:
@@ -948,7 +884,6 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
     if (settings.keepScreenOn == .viewerOnly) {
       await windowService.keepScreenOn(false);
     }
-    await mediaSessionService.release();
     if (requestSystemUIChange) {
       await AvesApp.showSystemUI(true);
     }
@@ -969,16 +904,10 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
   // overlay
 
   Future<void> _initOverlay() async {
-    final appMode = context.read<ValueNotifier<AppMode>>().value;
-    if (appMode == .screenSaver) {
-      _overlayVisible.value = false;
-      await _onOverlayVisibleChanged(animate: false);
-    } else {
-      // wait for MaterialPageRoute.transitionDuration
-      // to show overlay after hero animation is complete
-      await Future.pause(ModalRoute.of(context)!.transitionDuration * timeDilation);
-      await _onOverlayVisibleChanged();
-    }
+    // wait for MaterialPageRoute.transitionDuration
+    // to show overlay after hero animation is complete
+    await Future.pause(ModalRoute.of(context)!.transitionDuration * timeDilation);
+    await _onOverlayVisibleChanged();
     _overlayInitialized = true;
   }
 
@@ -1033,21 +962,4 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
   }
 
   void _stopOverlayHidingTimer() => _overlayHidingTimer?.cancel();
-
-  Future<void> _onVaultsChanged() async {
-    final collection = widget.collection;
-    if (collection == null) return;
-
-    if (collection.filters.whereType<StoredAlbumFilter>().map((v) => v.album).any(vaults.isLocked)) {
-      // do not wait, as the priority here is privacy rather than smooth transition
-      unawaited(_onLeave());
-      Navigator.maybeOf(context)?.pushAndRemoveUntil(
-        DirectMaterialPageRoute(
-          settings: const RouteSettings(name: HomePage.routeName),
-          builder: (context) => const HomePage(),
-        ),
-        (route) => false,
-      );
-    }
-  }
 }

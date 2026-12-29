@@ -16,7 +16,6 @@ extension ExtraExportableEntryFields on ExportableEntryField {
       .height => l10n.exportEntryDialogHeight,
       .duration => l10n.viewerInfoLabelDuration,
       .coordinates => l10n.viewerInfoLabelCoordinates,
-      .address => l10n.viewerInfoLabelAddress,
       .tags => l10n.searchTagsSectionTitle,
     };
   }

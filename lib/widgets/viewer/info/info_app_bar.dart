@@ -79,10 +79,6 @@ class const InfoAppBar({
                       const PopupMenuDivider(),
                       ...formatSpecificActions.map((action) => _toMenuItem(context, action, enabled: actionDelegate.canApply(entry, action))),
                     ],
-                    if (isVisible(EntryAction.debug)) ...[
-                      const PopupMenuDivider(),
-                      _toMenuItem(context, EntryAction.debug, enabled: true),
-                    ],
                   ],
                   onSelected: (action) async {
                     // wait for the popup menu to hide before proceeding with the action

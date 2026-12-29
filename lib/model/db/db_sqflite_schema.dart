@@ -4,11 +4,9 @@ class SqfliteLocalMediaDbSchema {
   static const entryTable = 'entry';
   static const dateTakenTable = 'dateTaken';
   static const metadataTable = 'metadata';
-  static const addressTable = 'address';
   static const favouriteTable = 'favourites';
   static const coverTable = 'covers';
   static const dynamicAlbumTable = 'dynamicAlbums';
-  static const vaultTable = 'vaults';
   static const trashTable = 'trash';
   static const videoPlaybackTable = 'videoPlayback';
   static const debugTable = 'debug';
@@ -17,11 +15,9 @@ class SqfliteLocalMediaDbSchema {
     entryTable,
     dateTakenTable,
     metadataTable,
-    addressTable,
     favouriteTable,
     coverTable,
     dynamicAlbumTable,
-    vaultTable,
     trashTable,
     videoPlaybackTable,
     debugTable,
@@ -76,17 +72,6 @@ class SqfliteLocalMediaDbSchema {
           ', xmpTitle TEXT'
           ')',
         );
-      case addressTable:
-        return db.execute(
-          'CREATE TABLE $addressTable('
-          'id INTEGER PRIMARY KEY'
-          ', addressLine TEXT'
-          ', countryCode TEXT'
-          ', countryName TEXT'
-          ', adminArea TEXT'
-          ', locality TEXT'
-          ')',
-        );
       case favouriteTable:
         return db.execute(
           'CREATE TABLE $favouriteTable('
@@ -107,15 +92,6 @@ class SqfliteLocalMediaDbSchema {
           'CREATE TABLE $dynamicAlbumTable('
           'name TEXT PRIMARY KEY'
           ', filter TEXT'
-          ')',
-        );
-      case vaultTable:
-        return db.execute(
-          'CREATE TABLE $vaultTable('
-          'name TEXT PRIMARY KEY'
-          ', autoLock INTEGER'
-          ', useBin INTEGER'
-          ', lockType TEXT'
           ')',
         );
       case trashTable:

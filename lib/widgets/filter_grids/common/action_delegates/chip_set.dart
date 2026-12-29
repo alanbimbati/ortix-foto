@@ -4,11 +4,9 @@ import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/filters/container/set_or.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/filters.dart';
-import 'package:aves/model/grouping/common.dart';
 import 'package:aves/model/query.dart';
 import 'package:aves/model/selection.dart';
 import 'package:aves/model/settings/settings.dart';
-import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/colors.dart';
@@ -18,25 +16,20 @@ import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/action_mixins/permission_aware.dart';
 import 'package:aves/widgets/common/action_mixins/size_aware.dart';
-import 'package:aves/widgets/common/action_mixins/vault_aware.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/common/providers/filter_group_provider.dart';
 import 'package:aves/widgets/common/tile_extent_controller.dart';
 import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
 import 'package:aves/widgets/dialogs/aves_dialog.dart';
 import 'package:aves/widgets/dialogs/change_layout_dialog.dart';
 import 'package:aves/widgets/dialogs/filter_editors/cover_selection_dialog.dart';
-import 'package:aves/widgets/map/map_page.dart';
 import 'package:aves/widgets/search/collection_search_page_route.dart';
-import 'package:aves/widgets/stats/stats_page.dart';
-import 'package:aves/widgets/viewer/slideshow_page.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, VaultAwareMixin {
+abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMixin, PermissionAwareMixin, SizeAwareMixin {
   Iterable<FilterGridItem<T>> get allItems;
 
   String get settingsRouteKey;
@@ -92,13 +85,8 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
         return !useTvLayout;
       case .createGroup:
       case .createAlbum:
-      case .createVault:
         return false;
       // browsing or selecting
-      case .map:
-      case .slideshow:
-      case .stats:
-        return isMain;
       // selecting (single/multiple filters)
       case .hide:
         return isMain;
@@ -111,14 +99,11 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
       case .delete:
       case .remove:
       case .group:
-      case .lockVault:
-      case .showCountryStates:
         return false;
       // selecting (single filter)
       case .setCover:
         return isMain;
       case .rename:
-      case .configureVault:
         return false;
     }
   }
@@ -146,13 +131,8 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
         return !isSelecting;
       case .createGroup:
       case .createAlbum:
-      case .createVault:
         return true;
       // browsing or selecting
-      case .map:
-      case .slideshow:
-      case .stats:
-        return (!isSelecting && hasItems) || (isSelecting && hasSelection);
       // selecting (single/multiple filters)
       case .delete:
       case .remove:
@@ -160,14 +140,11 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
       case .pin:
       case .unpin:
       case .group:
-      case .lockVault:
-      case .showCountryStates:
       case .showCollection:
         return hasSelection;
       // selecting (single filter)
       case .rename:
       case .setCover:
-      case .configureVault:
         return selectedItemCount == 1;
     }
   }
@@ -191,15 +168,8 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
         context.read<Query>().toggle();
       case .createGroup:
       case .createAlbum:
-      case .createVault:
         break;
       // browsing or selecting
-      case .map:
-        _goToMap(context);
-      case .slideshow:
-        _goToSlideshow(context);
-      case .stats:
-        _goToStats(context);
       // selecting (single/multiple filters)
       case .hide:
         _hide(context);
@@ -214,14 +184,11 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
       case .delete:
       case .remove:
       case .group:
-      case .lockVault:
-      case .showCountryStates:
         break;
       // selecting (single filter)
       case .setCover:
         _setCover(context);
       case .rename:
-      case .configureVault:
         break;
     }
   }
@@ -233,34 +200,6 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
   Set<T> getSelectedFilters(BuildContext context) {
     final selection = context.read<Selection<FilterGridItem<T>>>();
     return selection.isSelecting ? selection.selectedItems.map((v) => v.filter).toSet() : {};
-  }
-
-  Iterable<AvesEntry> _selectedEntries(BuildContext context) {
-    final source = context.read<CollectionSource>();
-    final visibleEntries = source.visibleEntries;
-
-    final filters = <CollectionFilter>{};
-    // use user selected filters, if any
-    filters.addAll(getSelectedFilters(context));
-
-    if (filters.isEmpty) {
-      // use current group filters, if any
-      final groupUri = context.read<FilterGroupNotifier?>()?.value;
-      if (groupUri != null) {
-        final grouping = FilterGrouping.forUri(groupUri);
-        if (grouping != null) {
-          final groupContent = grouping.getDirectChildren(groupUri);
-          filters.addAll(groupContent);
-        }
-      }
-    }
-
-    if (filters.isNotEmpty) {
-      return visibleEntries.where((entry) => filters.any((f) => f.test(entry)));
-    }
-
-    // default to all content
-    return visibleEntries;
   }
 
   Future<void> configureView(BuildContext context) async {
@@ -319,51 +258,6 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
     );
   }
 
-  Future<void> _goToMap(BuildContext context) async {
-    final mapCollection = CollectionLens(
-      source: context.read<CollectionSource>(),
-      fixedSelection: _selectedEntries(context).where((entry) => entry.hasGps).toList(),
-    );
-    await Navigator.maybeOf(context)?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: MapPage.routeName),
-        builder: (context) => MapPage(collection: mapCollection),
-      ),
-    );
-  }
-
-  Future<void> _goToSlideshow(BuildContext context) async {
-    final source = context.read<CollectionSource>();
-    final entries = _selectedEntries(context).toList();
-
-    await Navigator.maybeOf(context)?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: SlideshowPage.routeName),
-        builder: (context) {
-          return SlideshowPage(
-            source: source,
-            sortedEntries: entries,
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _goToStats(BuildContext context) async {
-    final entries = _selectedEntries(context).toSet();
-    await Navigator.maybeOf(context)?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: StatsPage.routeName),
-        builder: (context) {
-          return StatsPage(
-            entries: entries,
-            source: context.read<CollectionSource>(),
-          );
-        },
-      ),
-    );
-  }
-
   Future<void> _goToSearch(BuildContext context) async {
     await Navigator.maybeOf(context)?.push(
       CollectionSearchPageRoute(context: context),
@@ -382,10 +276,8 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
     }
 
     final filters = getSelectedFilters(context);
-    if (!await unlockFilters(context, filters)) return;
 
     settings.changeFilterVisibility(filters, false);
-    lockFilters(filters);
 
     browse(context);
   }
@@ -395,7 +287,6 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
     if (filters.isEmpty) return;
 
     final filter = filters.first;
-    if (!await unlockFilter(context, filter)) return;
 
     final existingCover = covers.of(filter);
     final entryId = existingCover?.entryId;

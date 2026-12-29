@@ -49,9 +49,6 @@ class FakeDeviceService extends Fake implements DeviceService {
   );
 
   @override
-  Future<bool> canAuthenticateUser() => SynchronousFuture(true);
-
-  @override
   Future<Map<String, Object?>> getCapabilities() => SynchronousFuture({});
 
   @override

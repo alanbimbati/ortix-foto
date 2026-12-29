@@ -11,7 +11,6 @@ import 'package:aves/widgets/settings/common/tiles/switch_list.dart';
 import 'package:aves/widgets/settings/settings_definition.dart';
 import 'package:aves/widgets/settings/viewer/entry_background.dart';
 import 'package:aves/widgets/settings/viewer/overlay_page.dart';
-import 'package:aves/widgets/settings/viewer/slideshow_page.dart';
 import 'package:aves/widgets/settings/viewer/viewer_actions_editor_page.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,7 +35,6 @@ class ViewerSection extends SettingsSection {
     return [
       if (!settings.useTvLayout) SettingsTileViewerQuickActions(),
       SettingsTileViewerOverlay(),
-      SettingsTileViewerSlideshow(),
       if (!settings.useTvLayout) SettingsTileViewerGestureSideTapNext(),
       if (!settings.useTvLayout && isCutoutAware) SettingsTileViewerUseCutout(),
       SettingsTileViewerMotionPhotoAutoPlay(),
@@ -72,21 +70,6 @@ class SettingsTileViewerOverlay extends SettingsTile {
     title: title,
     routeName: ViewerOverlayPage.routeName,
     builder: (context) => const ViewerOverlayPage(),
-  );
-}
-
-class SettingsTileViewerSlideshow extends SettingsTile {
-  @override
-  List<String> get settingKeys => ViewerSlideshowPage.settingKeys;
-
-  @override
-  String title(BuildContext context) => context.l10n.settingsViewerSlideshowTile;
-
-  @override
-  Widget build(BuildContext context) => SettingsSubPageTile(
-    title: title,
-    routeName: ViewerSlideshowPage.routeName,
-    builder: (context) => const ViewerSlideshowPage(),
   );
 }
 

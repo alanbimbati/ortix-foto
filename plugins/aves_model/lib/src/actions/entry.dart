@@ -5,7 +5,6 @@ enum EntryAction {
   delete,
   restore,
   convert,
-  print,
   rename,
   copy,
   move,
@@ -15,12 +14,10 @@ enum EntryAction {
   rotateCCW,
   rotateCW,
   flip,
+  crop,
   // vector
-  viewSource,
   // video
   lockViewer,
-  videoCaptureFrame,
-  videoSelectTracks,
   videoSetSpeed,
   videoABRepeat,
   videoToggleMute,
@@ -36,7 +33,6 @@ enum EntryAction {
   openVideoPlayer,
   openMap,
   setAs,
-  cast,
   // platform
   rotateScreen,
   // metadata
@@ -48,19 +44,18 @@ enum EntryAction {
   removeMetadata,
   exportMetadata,
   // metadata / GeoTIFF
-  showGeoTiffOnMap,
   // metadata / motion photo
   convertMotionPhotoToStillImage,
   viewMotionPhotoVideo,
   // generic
   settings,
-  debug,
 }
 
 class EntryActions {
   static const topLevel = <EntryAction>[
     .info,
     .share,
+    .crop,
     .edit,
     .rename,
     .delete,
@@ -68,7 +63,6 @@ class EntryActions {
     .move,
     .toggleFavourite,
     .rotateScreen,
-    .viewSource,
   ];
 
   static const export = <EntryAction>[
@@ -80,22 +74,18 @@ class EntryActions {
     .convert,
     .addShortcut,
     .copyToClipboard,
-    .print,
   ];
 
   static const exportExternal = <EntryAction>[
     .open,
     .openMap,
     .setAs,
-    .cast,
   ];
 
   static const pageActions = <EntryAction>{
-    .videoCaptureFrame,
     .videoToggleMute,
     .videoSetSpeed,
     .videoABRepeat,
-    .videoSelectTracks,
     .videoSettings,
     ...videoPlayback,
     ...orientationActions,
@@ -110,15 +100,12 @@ class EntryActions {
   static const trashed = <EntryAction>[
     .delete,
     .restore,
-    .debug,
   ];
 
   static const video = <EntryAction>[
-    .videoCaptureFrame,
     .videoToggleMute,
     .videoSetSpeed,
     .videoABRepeat,
-    .videoSelectTracks,
     .videoSettings,
     .lockViewer,
   ];
@@ -142,7 +129,6 @@ class EntryActions {
   ];
 
   static const formatSpecificMetadataActions = <EntryAction>[
-    .showGeoTiffOnMap,
     .convertMotionPhotoToStillImage,
     .viewMotionPhotoVideo,
   ];

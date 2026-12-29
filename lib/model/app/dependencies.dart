@@ -1,4 +1,3 @@
-import 'package:aves/app_flavor.dart';
 
 class Dependencies {
   static const String apache2 = 'Apache License 2.0';
@@ -20,16 +19,6 @@ class Dependencies {
       name: 'AndroidX (Core Kotlin, Exifinterface, Lifecycle Process, Multidex)',
       license: apache2,
       sourceUrl: 'https://android.googlesource.com/platform/frameworks/support/+/androidx-main/core/core-ktx',
-    ),
-    Dependency(
-      name: 'Bouncy Castle',
-      license: mit,
-      sourceUrl: 'https://github.com/bcgit/bc-java',
-    ),
-    Dependency(
-      name: 'C2PA Android',
-      license: '$apache2, $mit',
-      sourceUrl: 'https://github.com/contentauth/c2pa-android',
     ),
     Dependency(
       name: 'CWAC-Document',
@@ -63,12 +52,7 @@ class Dependencies {
     ),
   ];
 
-  static const List<Dependency> _flutterPluginsCommon = [
-    Dependency(
-      name: 'Connectivity Plus',
-      license: bsd3,
-      sourceUrl: 'https://github.com/fluttercommunity/plus_plugins/tree/main/packages/connectivity_plus',
-    ),
+  static const List<Dependency> flutterPlugins = [
     Dependency(
       name: 'Device Info Plus',
       license: bsd3,
@@ -90,21 +74,6 @@ class Dependencies {
       sourceUrl: 'https://github.com/ajinasokan/flutter_displaymode',
     ),
     Dependency(
-      name: 'Local Auth',
-      license: bsd3,
-      sourceUrl: 'https://github.com/flutter/packages/tree/main/packages/local_auth/local_auth',
-    ),
-    Dependency(
-      name: 'Media Kit',
-      license: mit,
-      sourceUrl: 'https://github.com/media-kit/media-kit',
-    ),
-    Dependency(
-      name: 'Network Info Plus',
-      license: bsd3,
-      sourceUrl: 'https://github.com/fluttercommunity/plus_plugins/tree/main/packages/network_info_plus',
-    ),
-    Dependency(
       name: 'Package Info Plus',
       license: bsd3,
       sourceUrl: 'https://github.com/fluttercommunity/plus_plugins/tree/main/packages/package_info_plus',
@@ -113,11 +82,6 @@ class Dependencies {
       name: 'Permission Handler',
       license: mit,
       sourceUrl: 'https://github.com/Baseflow/flutter-permission-handler',
-    ),
-    Dependency(
-      name: 'Printing',
-      license: apache2,
-      sourceUrl: 'https://github.com/DavBfr/dart_pdf',
     ),
     Dependency(
       name: 'Screen Brightness',
@@ -151,47 +115,7 @@ class Dependencies {
     ),
   ];
 
-  static const List<Dependency> _googleMobileServices = [
-    Dependency(
-      name: 'Google API Availability',
-      license: mit,
-      sourceUrl: 'https://github.com/Baseflow/flutter-google-api-availability',
-    ),
-    Dependency(
-      name: 'Google Maps for Flutter',
-      license: bsd3,
-      sourceUrl: 'https://github.com/flutter/packages/tree/main/packages/google_maps_flutter/google_maps_flutter',
-    ),
-  ];
-
-  static const List<Dependency> _flutterPluginsIzzyOnly = [
-    ..._googleMobileServices,
-  ];
-
-  static const List<Dependency> _flutterPluginsLibreOnly = [];
-
-  static const List<Dependency> _flutterPluginsPlayOnly = [
-    ..._googleMobileServices,
-    Dependency(
-      name: 'FlutterFire (Core, Crashlytics)',
-      license: bsd3,
-      sourceUrl: 'https://github.com/FirebaseExtended/flutterfire',
-    ),
-  ];
-
-  static List<Dependency> flutterPlugins(AppFlavor flavor) => [
-    ..._flutterPluginsCommon,
-    if (flavor == AppFlavor.izzy) ..._flutterPluginsIzzyOnly,
-    if (flavor == AppFlavor.libre) ..._flutterPluginsLibreOnly,
-    if (flavor == AppFlavor.play) ..._flutterPluginsPlayOnly,
-  ];
-
   static const List<Dependency> flutterPackages = [
-    Dependency(
-      name: 'Community Charts (Aves fork)',
-      license: apache2,
-      sourceUrl: 'https://github.com/deckerst/flutter_community_charts',
-    ),
     Dependency(
       name: 'Custom rounded rectangle border',
       license: mit,
@@ -213,16 +137,6 @@ class Dependencies {
       sourceUrl: 'https://github.com/pd4d10/highlight',
     ),
     Dependency(
-      name: 'Flutter Hijri Rrule (Aves fork)',
-      license: mit,
-      sourceUrl: 'https://github.com/deckerst/flutter_hijri_rrule',
-    ),
-    Dependency(
-      name: 'Flutter Map',
-      license: bsd3,
-      sourceUrl: 'https://github.com/fleaflet/flutter_map',
-    ),
-    Dependency(
       name: 'Flutter Markdown Plus',
       license: bsd3,
       sourceUrl: 'https://github.com/foresightmobile/flutter_markdown_plus',
@@ -231,11 +145,6 @@ class Dependencies {
       name: 'Flutter Staggered Animations (Aves fork)',
       license: mit,
       sourceUrl: 'https://github.com/deckerst/flutter_staggered_animations',
-    ),
-    Dependency(
-      name: 'Kurd Localization',
-      license: isc,
-      sourceUrl: 'https://github.com/khalisit/kurd_localization',
     ),
     Dependency(
       name: 'Material Color Utilities',
@@ -258,24 +167,9 @@ class Dependencies {
       sourceUrl: 'https://github.com/deckerst/overlay_support',
     ),
     Dependency(
-      name: 'Panorama (Aves fork)',
-      license: apache2,
-      sourceUrl: 'https://github.com/deckerst/aves_panorama',
-    ),
-    Dependency(
-      name: 'Pattern Lock',
-      license: apache2,
-      sourceUrl: 'https://github.com/qwert2603/pattern_lock',
-    ),
-    Dependency(
       name: 'Percent Indicator (Aves fork)',
       license: bsd2,
       sourceUrl: 'https://github.com/deckerst/flutter_percent_indicator',
-    ),
-    Dependency(
-      name: 'Pin Code Fields',
-      license: mit,
-      sourceUrl: 'https://github.com/adar2378/pin_code_fields',
     ),
     Dependency(
       name: 'Provider',
@@ -287,16 +181,6 @@ class Dependencies {
       license: mit,
       sourceUrl: 'https://github.com/Milad-Akarie/smooth_page_indicator',
     ),
-    Dependency(
-      name: 'Vector Map Tiles',
-      license: bsd3,
-      sourceUrl: 'https://github.com/greensopinion/flutter-vector-map-tiles',
-    ),
-    Dependency(
-      name: 'Vector Tile Renderer',
-      license: bsd3,
-      sourceUrl: 'https://github.com/greensopinion/dart-vector-tile-renderer',
-    ),
   ];
 
   static const List<Dependency> dartPackages = [
@@ -306,19 +190,9 @@ class Dependencies {
       sourceUrl: 'https://github.com/dart-lang/collection',
     ),
     Dependency(
-      name: 'Country Code',
-      license: mit,
-      sourceUrl: 'https://github.com/denixport/dart.country',
-    ),
-    Dependency(
       name: 'CSV',
       license: mit,
       sourceUrl: 'https://github.com/close2/csv',
-    ),
-    Dependency(
-      name: 'DLNA Dart (Aves fork)',
-      license: bsd3,
-      sourceUrl: 'https://github.com/deckerst/dlna-dart',
     ),
     Dependency(
       name: 'Equatable',
@@ -336,24 +210,9 @@ class Dependencies {
       sourceUrl: 'https://github.com/alfonsocejudo/fluster',
     ),
     Dependency(
-      name: 'Flutter Lints',
-      license: bsd3,
-      sourceUrl: 'https://github.com/flutter/packages/tree/main/packages/flutter_lints',
-    ),
-    Dependency(
       name: 'Get It',
       license: mit,
       sourceUrl: 'https://github.com/fluttercommunity/get_it',
-    ),
-    Dependency(
-      name: 'GPX',
-      license: apache2,
-      sourceUrl: 'https://github.com/kb0/dart-gpx',
-    ),
-    Dependency(
-      name: 'HTTP',
-      license: bsd3,
-      sourceUrl: 'https://github.com/dart-lang/http',
     ),
     Dependency(
       name: 'Image',
@@ -364,11 +223,6 @@ class Dependencies {
       name: 'Intl',
       license: bsd3,
       sourceUrl: 'https://github.com/dart-lang/intl',
-    ),
-    Dependency(
-      name: 'Intl4x',
-      license: bsd3,
-      sourceUrl: 'https://github.com/dart-lang/i18n/tree/main/pkgs/intl4x',
     ),
     Dependency(
       name: 'LatLong2',
@@ -384,26 +238,6 @@ class Dependencies {
       name: 'Path',
       license: bsd3,
       sourceUrl: 'https://github.com/dart-lang/path',
-    ),
-    Dependency(
-      name: 'PDF for Dart and Flutter',
-      license: apache2,
-      sourceUrl: 'https://github.com/DavBfr/dart_pdf',
-    ),
-    Dependency(
-      name: 'Proj4dart',
-      license: mit,
-      sourceUrl: 'https://github.com/maRci002/proj4dart',
-    ),
-    Dependency(
-      name: 'Shamsi Date',
-      license: bsd3,
-      sourceUrl: 'https://github.com/FatulM/shamsi_date',
-    ),
-    Dependency(
-      name: 'Shelf',
-      license: bsd3,
-      sourceUrl: 'https://github.com/dart-lang/shelf',
     ),
     Dependency(
       name: 'Stack Trace',

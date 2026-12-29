@@ -7,11 +7,8 @@ import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/widgets/about/about_page.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/search/page.dart';
-import 'package:aves/widgets/debug/app_debug_page.dart';
 import 'package:aves/widgets/explorer/page.dart';
 import 'package:aves/widgets/filter_grids/albums_page.dart';
-import 'package:aves/widgets/filter_grids/countries_page.dart';
-import 'package:aves/widgets/filter_grids/places_page.dart';
 import 'package:aves/widgets/filter_grids/tags_page.dart';
 import 'package:aves/widgets/home/home_page.dart';
 import 'package:aves/widgets/navigation/drawer/tile.dart';
@@ -34,7 +31,6 @@ class const AvesNavItem({
   static bool isMobileTopLevelPage(String routeName) {
     switch (routeName) {
       case AboutPage.routeName:
-      case AppDebugPage.routeName:
       case SearchPage.routeName:
       case SettingsPage.routeName:
         return false;
@@ -116,16 +112,10 @@ class const AvesNavItem({
     switch (route) {
       case AlbumListPage.routeName:
         return (_) => const AlbumListPage(initialGroup: null);
-      case CountryListPage.routeName:
-        return (_) => const CountryListPage();
-      case PlaceListPage.routeName:
-        return (_) => const PlaceListPage();
       case TagListPage.routeName:
         return (_) => const TagListPage(initialGroup: null);
       case AboutPage.routeName:
         return (_) => const AboutPage();
-      case AppDebugPage.routeName:
-        return (_) => const AppDebugPage();
       case ExplorerPage.routeName:
         return (_) => ExplorerPage(path: path);
       case SettingsPage.routeName:

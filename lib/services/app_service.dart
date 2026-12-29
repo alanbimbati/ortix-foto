@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:ui';
 
-import 'package:aves/geo/uri.dart';
+import 'package:aves/utils/geo_utils.dart';
 import 'package:aves/image_providers/thumbnail_provider.dart';
 import 'package:aves/model/app_inventory.dart';
 import 'package:aves/model/entry/entry.dart';

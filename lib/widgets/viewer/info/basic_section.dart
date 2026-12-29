@@ -1,7 +1,7 @@
+import 'package:aves/locale/calendar/calendar_utils.dart';
 import 'package:aves/app_mode.dart';
 import 'package:aves/image_providers/app_icon_image_provider.dart';
 import 'package:aves/locale/aves_locale.dart';
-import 'package:aves/locale/calendar/calendar_utils.dart';
 import 'package:aves/model/app_inventory.dart';
 import 'package:aves/model/dynamic_albums.dart';
 import 'package:aves/model/entry/entry.dart';

@@ -25,7 +25,7 @@ class VideoConductorProvider extends Provider<VideoConductor> {
     CollectionLens? collection,
     super.child,
   }) : super(
-         create: (context) => VideoConductor(collection: collection),
+         create: (context) => VideoConductor(),
          dispose: (context, value) => value.dispose(),
        );
 }

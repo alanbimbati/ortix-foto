@@ -20,11 +20,7 @@ extension ExtraChipSetActionView on ChipSetAction {
         l10n.collectionActionShowTitleSearch,
       .createGroup => l10n.chipActionCreateGroup,
       .createAlbum => l10n.chipActionCreateAlbum,
-      .createVault => l10n.chipActionCreateVault,
       // browsing or selecting
-      .map => l10n.menuActionMap,
-      .slideshow => l10n.menuActionSlideshow,
-      .stats => l10n.menuActionStats,
       // selecting (single/multiple filters)
       .delete => l10n.chipActionDelete,
       .remove => l10n.chipActionRemove,
@@ -32,13 +28,10 @@ extension ExtraChipSetActionView on ChipSetAction {
       .pin => l10n.chipActionPin,
       .unpin => l10n.chipActionUnpin,
       .group => l10n.chipActionGroup,
-      .lockVault => l10n.chipActionLock,
-      .showCountryStates => l10n.chipActionShowCountryStates,
       .showCollection => l10n.chipActionShowCollection,
       // selecting (single filter)
       .rename => l10n.chipActionRename,
       .setCover => l10n.chipActionSetCover,
-      .configureVault => l10n.chipActionConfigureVault,
     };
   }
 
@@ -59,11 +52,7 @@ extension ExtraChipSetActionView on ChipSetAction {
         AIcons.showTitleFilter,
       .createGroup => AIcons.add,
       .createAlbum => AIcons.add,
-      .createVault => AIcons.vaultAdd,
       // browsing or selecting
-      .map => AIcons.map,
-      .slideshow => AIcons.slideshow,
-      .stats => AIcons.stats,
       // selecting (single/multiple filters)
       .delete => AIcons.delete,
       .remove => AIcons.remove,
@@ -71,13 +60,10 @@ extension ExtraChipSetActionView on ChipSetAction {
       .pin => AIcons.pin,
       .unpin => AIcons.unpin,
       .group => AIcons.group,
-      .lockVault => AIcons.vaultLock,
-      .showCountryStates => AIcons.state,
       .showCollection => AIcons.allCollection,
       // selecting (single filter)
       .rename => AIcons.rename,
       .setCover => AIcons.setCover,
-      .configureVault => AIcons.vaultConfigure,
     };
   }
 }

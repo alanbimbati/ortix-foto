@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:aves/app_mode.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/catalog.dart';
-import 'package:aves/model/entry/extensions/location.dart';
-import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/widgets/common/action_mixins/entry_editor.dart';
@@ -35,8 +33,6 @@ mixin SingleEntryEditorMixin on FeedbackMixin, PermissionAwareMixin, EntryEditor
     final source = context.read<CollectionSource?>();
     source?.pauseMonitoring();
 
-    String? obsoleteCountryCode = targetEntry.addressDetails?.countryCode;
-    String? obsoleteStateCode = targetEntry.addressDetails?.stateCode;
     Set<String> obsoleteTags = targetEntry.tags;
 
     final dataTypes = await applyOp();
@@ -51,12 +47,6 @@ mixin SingleEntryEditorMixin on FeedbackMixin, PermissionAwareMixin, EntryEditor
           // invalidate filters derived from values before edition
           // this invalidation must happen after the source is refreshed,
           // otherwise filter chips may eagerly rebuild in between with the old state
-          if (obsoleteCountryCode != null) {
-            source.invalidateCountryFilterSummary(countryCodes: {obsoleteCountryCode});
-          }
-          if (obsoleteStateCode != null) {
-            source.invalidateStateFilterSummary(stateCodes: {obsoleteStateCode});
-          }
           if (obsoleteTags.isNotEmpty) {
             source.invalidateTagFilterSummary(tags: obsoleteTags);
           }
@@ -65,11 +55,6 @@ mixin SingleEntryEditorMixin on FeedbackMixin, PermissionAwareMixin, EntryEditor
           const persist = false;
           await targetEntry.refresh(background: background, persist: persist, dataTypes: dataTypes);
           await targetEntry.catalog(background: background, force: dataTypes.contains(EntryDataType.catalog), persistSourceFields: persist);
-          await targetEntry.locate(
-            background: background,
-            force: dataTypes.contains(EntryDataType.address),
-            geocoderLocale: settings.avesLocale,
-          );
         }
         showFeedback(context, FeedbackType.info, l10n.genericSuccessFeedback);
       } else {

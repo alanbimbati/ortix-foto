@@ -1,5 +1,4 @@
 import 'package:aves/model/filters/container/container.dart';
-import 'package:aves/model/filters/covered/location.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/theme/icons.dart';
@@ -27,10 +26,6 @@ class SetAndFilter extends CollectionFilter with ContainerFilter {
     switch (_first) {
       case StoredAlbumFilter():
         _genericIcon = AIcons.album;
-      case LocationFilter(level: LocationLevel.country):
-        _genericIcon = AIcons.country;
-      case LocationFilter(level: LocationLevel.state):
-        _genericIcon = AIcons.state;
       default:
         _genericIcon = null;
     }

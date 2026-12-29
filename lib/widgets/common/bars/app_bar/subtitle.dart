@@ -1,7 +1,7 @@
+import 'package:aves/view/view.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/model/source/events.dart';
 import 'package:aves/theme/durations.dart';
-import 'package:aves/view/view.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/extensions/theme.dart';
 import 'package:aves_model/aves_model.dart';
@@ -64,7 +64,7 @@ class const SourceStateSubtitle({
             TextSpan(
               children: [
                 TextSpan(text: subtitle),
-                if (progress.total != 0 && sourceState != SourceState.locatingCountries) ...[
+                if (progress.total != 0) ...[
                   const WidgetSpan(child: SizedBox(width: 8)),
                   TextSpan(
                     text: '${progress.done}/${progress.total}',

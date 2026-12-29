@@ -9,14 +9,11 @@ import 'package:aves/model/settings/enums/accessibility_animations.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/album.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/vaults/details.dart';
-import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/view/view.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
-import 'package:aves/widgets/common/action_mixins/vault_aware.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/identity/aves_filter_chip.dart';
 import 'package:aves/widgets/common/identity/buttons/captioned_button.dart';
@@ -24,11 +21,9 @@ import 'package:aves/widgets/common/identity/empty.dart';
 import 'package:aves/widgets/common/providers/filter_group_provider.dart';
 import 'package:aves/widgets/common/providers/query_provider.dart';
 import 'package:aves/widgets/common/providers/selection_provider.dart';
-import 'package:aves/widgets/dialogs/aves_confirmation_dialog.dart';
 import 'package:aves/widgets/dialogs/aves_dialog.dart';
 import 'package:aves/widgets/dialogs/filter_editors/create_group_dialog.dart';
 import 'package:aves/widgets/dialogs/filter_editors/create_stored_album_dialog.dart';
-import 'package:aves/widgets/dialogs/filter_editors/edit_vault_dialog.dart';
 import 'package:aves/widgets/filter_grids/albums_page.dart';
 import 'package:aves/widgets/filter_grids/common/action_delegates/album_set.dart';
 import 'package:aves/widgets/filter_grids/common/app_bar.dart';
@@ -80,7 +75,7 @@ class const _AlbumPickPage({
   State<_AlbumPickPage> createState() => _AlbumPickPageState();
 }
 
-class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, VaultAwareMixin {
+class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin {
   final ValueNotifier<double> _appBarHeightNotifier = ValueNotifier(0);
   final ValueNotifier<AppMode> _appModeNotifier = ValueNotifier(.pickFilterInternal);
 
@@ -170,7 +165,6 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
                           floatingActionButton: _buildFab(context),
                           onTileTap: (gridItem, _) async {
                             final filter = gridItem.filter;
-                            if (!await unlockFilter(context, filter)) return;
                             switch (filter) {
                               case AlbumGroupFilter _:
                                 context.read<FilterGroupNotifier>().value = filter.uri;
@@ -239,8 +233,6 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
           _createGroup(parentGroupUri);
         case .createAlbum:
           _createAlbum();
-        case .createVault:
-          _createVault();
         default:
           actionDelegate.onActionSelected(context, action);
       }
@@ -297,7 +289,6 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
       .toggleTitleSearch,
       if (canCreateStoredAlbums) ...[
         null,
-        .createVault,
       ],
     ];
 
@@ -363,31 +354,6 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
     await Future.pause(ADurations.dialogTransitionLoose * timeDilation);
 
     _pickStoredAlbum(context, directory);
-  }
-
-  Future<void> _createVault() async {
-    final l10n = context.l10n;
-    if (!await showSkippableConfirmationDialog(
-      context: context,
-      type: ConfirmationDialog.createVault,
-      message: l10n.newVaultWarningDialogMessage,
-      confirmationButtonLabel: l10n.continueButtonLabel,
-    )) {
-      return;
-    }
-
-    final details = await showAvesDialog<VaultDetails>(
-      context: context,
-      builder: (context) => const EditVaultDialog(),
-      routeSettings: const RouteSettings(name: EditVaultDialog.routeName),
-    );
-    if (details == null) return;
-
-    // wait for the dialog to hide
-    await Future.pause(ADurations.dialogTransitionLoose * timeDilation);
-
-    await vaults.create(details);
-    _pickStoredAlbum(context, details.path);
   }
 
   void _pickStoredAlbum(BuildContext context, String directory) {

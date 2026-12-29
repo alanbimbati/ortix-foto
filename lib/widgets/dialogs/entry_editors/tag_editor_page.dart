@@ -1,7 +1,6 @@
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/filters/covered/tag.dart';
 import 'package:aves/model/filters/filters.dart';
-import 'package:aves/model/filters/placeholder.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/theme/durations.dart';
@@ -33,12 +32,6 @@ class _TagEditorPageState extends State<TagEditorPage> {
   late final Map<AvesEntry, Set<CollectionFilter>> filtersByEntry;
   late final List<CollectionFilter> _topTags;
   final List<CollectionFilter> _userAddedFilters = [];
-
-  static final List<PlaceholderFilter> _placeholders = [
-    PlaceholderFilter.country,
-    PlaceholderFilter.state,
-    PlaceholderFilter.place,
-  ];
 
   @override
   void initState() {
@@ -115,7 +108,6 @@ class _TagEditorPageState extends State<TagEditorPage> {
                   bool containQuery(CollectionFilter v) => v.getLabel(context).toUpperCase().contains(upQuery);
                   final recentFilters = settings.recentTags.where(containQuery).toList();
                   final topTagFilters = _topTags.where(containQuery).toList();
-                  final placeholderFilters = _placeholders.where(containQuery).toList();
                   return ListView(
                     children: [
                       Padding(
@@ -215,12 +207,6 @@ class _TagEditorPageState extends State<TagEditorPage> {
                       _FilterRow(
                         title: l10n.tagEditorSectionRecent,
                         filters: recentFilters,
-                        expandedNotifier: _expandedSectionNotifier,
-                        onTap: _addTag,
-                      ),
-                      _FilterRow(
-                        title: l10n.tagEditorSectionPlaceholders,
-                        filters: placeholderFilters,
                         expandedNotifier: _expandedSectionNotifier,
                         onTap: _addTag,
                       ),

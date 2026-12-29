@@ -8,7 +8,6 @@ import 'package:aves/model/query.dart';
 import 'package:aves/model/selection.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/widgets/collection/loading.dart';
@@ -349,10 +348,7 @@ class _FilterGridContentState<T extends CollectionFilter> extends State<_FilterG
                       extent: thumbnailExtent,
                       child: FilterListDetailsTheme(
                         extent: thumbnailExtent,
-                        child: ListenableBuilder(
-                          listenable: vaults.lockStateChangeNotifier,
-                          builder: (context, child) {
-                            return SectionedFilterListLayoutProvider<T>(
+                        child: SectionedFilterListLayoutProvider<T>(
                               sections: visibleSections,
                               showHeaders: widget.showHeaders,
                               selectable: widget.selectable,
@@ -404,9 +400,6 @@ class _FilterGridContentState<T extends CollectionFilter> extends State<_FilterG
                                 return coverEntry?.displayAspectRatio ?? 1;
                               },
                               child: child!,
-                            );
-                          },
-                          child: child,
                         ),
                       ),
                     );

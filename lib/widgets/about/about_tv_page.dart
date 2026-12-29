@@ -1,8 +1,6 @@
 import 'package:aves/model/device.dart';
 import 'package:aves/theme/themes.dart';
 import 'package:aves/widgets/about/app_ref.dart';
-import 'package:aves/widgets/about/credits.dart';
-import 'package:aves/widgets/about/translators.dart';
 import 'package:aves/widgets/about/tv_license_page.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
 import 'package:aves/widgets/common/basic/scaffold.dart';
@@ -68,7 +66,7 @@ class _Content extends StatefulWidget {
   State<_Content> createState() => _ContentState();
 }
 
-enum _Section { links, credits, translators, licenses }
+enum _Section { links, licenses }
 
 class _ContentState extends State<_Content> {
   final FocusNode _railFocusNode = FocusNode();
@@ -143,10 +141,6 @@ class _ContentState extends State<_Content> {
     switch (key) {
       case .links:
         return Text('${context.l10n.appName} ${device.packageVersion}');
-      case .credits:
-        return Text(context.l10n.aboutCreditsSectionTitle);
-      case .translators:
-        return Text(context.l10n.aboutTranslatorsSectionTitle);
       case .licenses:
         return Text(context.l10n.aboutLicensesSectionTitle);
     }
@@ -165,16 +159,6 @@ class _ContentState extends State<_Content> {
                 ),
               )
               .toList(),
-        );
-      case .credits:
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: AboutCredits.buildBody(context),
-        );
-      case .translators:
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: AboutTranslators.buildBody(context),
         );
       case .licenses:
         return Padding(

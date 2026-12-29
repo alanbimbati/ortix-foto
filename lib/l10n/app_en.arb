@@ -1,6 +1,6 @@
 {
-  "appName": "Aves",
-  "welcomeMessage": "Welcome to Aves",
+  "appName": "Ortix Foto",
+  "welcomeMessage": "Welcome to Ortix Foto",
   "welcomeOptional": "Optional",
   "welcomeTermsToggle": "I agree to the terms and conditions",
   "itemCount": "{count, plural, =1{{count} item} other{{count} items}}",
@@ -125,6 +125,7 @@
   "entryActionRotateCCW": "Rotate counterclockwise",
   "entryActionRotateCW": "Rotate clockwise",
   "entryActionFlip": "Flip horizontally",
+    "entryActionCrop": "Crop",
   "entryActionPrint": "Print",
   "entryActionShare": "Share",
   "entryActionShareImageOnly": "Share image only",
@@ -621,16 +622,6 @@
   "aboutDataUsageExternal": "External",
   "aboutDataUsageClearCache": "Clear Cache",
 
-  "aboutCreditsSectionTitle": "Credits",
-  "aboutCreditsWorldAtlas": "This app uses a TopoJSON file from [World Atlas]({link}) under ISC License.",
-  "@aboutCreditsWorldAtlas": {
-    "placeholders": {
-      "link": {
-        "type": "String"
-      }
-    }
-  },
-  "aboutCreditsStateFlags": "State flags are from Wikimedia Commons. They are in the public domain, except:",
   "aboutTranslatorsSectionTitle": "Translators",
 
   "aboutLicensesSectionTitle": "Open-Source Licenses",
@@ -1022,7 +1013,7 @@
   "settingsAutoExportSettings": "Auto settings export",
   "settingsSaveSearchHistory": "Save search history",
   "settingsEnableBin": "Use recycle bin",
-  "settingsEnableBinSubtitle": "Keep deleted items for 30 days",
+  "settingsEnableBinSubtitle": "Keep deleted items until you empty the recycle bin",
   "settingsDisablingBinWarningDialogMessage": "Items in the recycle bin will be deleted forever.",
   "settingsAllowMediaManagement": "Allow media management",
   "settingsAllowNotifications": "Allow notifications",

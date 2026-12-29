@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:aves/app_mode.dart';
+import 'package:aves/utils/time_utils.dart';
 import 'package:aves/locale/calendar/calendar_utils.dart';
+import 'package:aves/app_mode.dart';
 import 'package:aves/model/app/permissions.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/favourites.dart';
@@ -16,7 +17,6 @@ import 'package:aves/model/source/section_keys.dart';
 import 'package:aves/ref/mime_types.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/theme/icons.dart';
-import 'package:aves/utils/time_utils.dart';
 import 'package:aves/widgets/collection/app_bar.dart';
 import 'package:aves/widgets/collection/draggable_thumb_label.dart';
 import 'package:aves/widgets/collection/grid/list_details_theme.dart';

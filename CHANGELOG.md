@@ -1,3 +1,50 @@
+# Ortix Foto
+
+## [0.1.2] - 2026-12-28
+
+### Cambiato
+
+- le scorciatoie dell'icona, Cerca e Video, usano il verde Ortix
+- nessun testo dell'app chiama più Aves la versione installata; crediti e licenza restano
+
+## [0.1.1] - 2026-12-26
+
+### Cambiato
+
+- la conferma prima di spostare compare solo la prima volta; dalle impostazioni si può volere ogni volta
+- nuova icona
+
+### Aggiunto
+
+- permesso facoltativo «gestione dei contenuti multimediali», per non vedere la richiesta di Android a ogni spostamento
+
+### Corretto
+
+- uno spostamento fatto con copia elimina l'originale solo dopo aver riletto la copia e averla trovata uguale
+- copiare una foto senza data non modifica più l'originale
+- spostando su scheda SD resta la data del file; verso cartelle fuori da DCIM e Pictures, dove Android non lo permette, la data viene scritta nei metadati di chi non l'ha
+- l'avviso di Syncthing non compare più se la foto resta nella stessa cartella sincronizzata
+
+## [0.1.0] - 2026-12-25
+
+Prima versione, da Aves 1.15.14 (variante libre, commit `d9cf3ea3`).
+
+### Aggiunto
+
+- lettura limitata a DCIM e Pictures, con le sottocartelle, su memoria interna e scheda SD; altre cartelle dalle impostazioni
+- stato di Syncthing per foto e per cartella, con chiave API facoltativa
+- ritaglio che salva una copia e conserva i metadati
+- conferma prima di ogni modifica, spostamento o eliminazione di un originale
+- ricerca per anno, mese e giorno scritti a mano
+
+### Tolto
+
+- l'elenco con i motivi è in [docs/progetto.md](docs/progetto.md)
+
+---
+
+Da qui in giù: storia di Aves, di Thibault Deckers.
+
 # Changelog
 
 All notable changes to this project will be documented in this file.

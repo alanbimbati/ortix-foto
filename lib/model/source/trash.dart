@@ -2,42 +2,17 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:aves/model/entry/entry.dart';
-import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/model/metadata/trash.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/services/common/image_op_events.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/utils/android_file_utils.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 mixin TrashMixin on SourceBase {
-  static const Duration binKeepDuration = Duration(days: 30);
-
   Future<void> loadTrashDetails() async {
     final saved = await localMediaDb.loadAllTrashDetails();
     saved.forEach((details) => getEntryById(details.id)?.trashDetails = details);
-  }
-
-  Future<Set<String>> deleteExpiredTrash() async {
-    final expiredEntries = trashedEntries.where((entry) => entry.isExpiredTrash).toSet();
-    if (expiredEntries.isEmpty) return {};
-
-    final processed = <ImageOpEvent>{};
-    final opCompleter = Completer<Set<String>>();
-    mediaEditService
-        .delete(entries: expiredEntries)
-        .listen(
-          processed.add,
-          onError: opCompleter.completeError,
-          onDone: () async {
-            final successOps = processed.where((e) => e.success).toSet();
-            final deletedOps = successOps.where((e) => !e.skipped).toSet();
-            final deletedUris = deletedOps.map((event) => event.uri).toSet();
-            opCompleter.complete(deletedUris);
-          },
-        );
-    return await opCompleter.future;
   }
 
   Future<Set<AvesEntry>> recoverUntrackedTrashItems() async {
@@ -52,12 +27,7 @@ mixin TrashMixin on SourceBase {
         debugPrint('Recovering bin item at path=$untrackedPath');
         final isDirectory = await FileSystemEntity.isDirectory(untrackedPath);
         if (isDirectory) {
-          await reportService.recordError('Untracked bin item at path=$untrackedPath is a directory. Deleting...');
-          try {
-            await Directory(untrackedPath).delete(recursive: true);
-          } catch (error, stack) {
-            await reportService.recordError('Failed to remove invalid untracked bin item at path=$untrackedPath with error=$error\n$stack');
-          }
+          await reportService.recordError('Untracked bin item at path=$untrackedPath is a directory. Left untouched.');
         } else {
           TrashDetails _buildTrashDetails(int id) => TrashDetails(
             id: id,
@@ -90,12 +60,7 @@ mixin TrashMixin on SourceBase {
               sourceEntry.trashDetails = _buildTrashDetails(id);
               newEntries.add(sourceEntry);
             } else {
-              await reportService.recordError('Untracked bin item at uri=$uri is not a valid media file. Deleting...');
-              try {
-                await File(untrackedPath).delete();
-              } catch (error, stack) {
-                await reportService.recordError('Failed to remove invalid untracked bin item at path=$untrackedPath with error=$error\n$stack');
-              }
+              await reportService.recordError('Untracked bin item at uri=$uri is not a valid media file. Left untouched.');
             }
           }
         }

@@ -27,7 +27,7 @@ class ExoVideoController extends AvesVideoController {
   final ValueNotifier<bool> canCaptureFrameNotifier = ValueNotifier(false);
 
   @override
-  final ValueNotifier<bool> canMuteNotifier = ValueNotifier(false);
+  final ValueNotifier<bool> canMuteNotifier = ValueNotifier(true);
 
   @override
   final ValueNotifier<bool> canSetSpeedNotifier = ValueNotifier(true);
@@ -189,12 +189,10 @@ class ExoVideoController extends AvesVideoController {
   Stream<String?> get timedTextStream => _timedTextStreamController.stream;
 
   @override
-  bool get isMuted => false;
+  bool get isMuted => _controller.value.volume == 0;
 
   @override
-  Future<void> mute(bool muted) async {
-    // TODO TLAD
-  }
+  Future<void> mute(bool muted) => _controller.setVolume(muted ? 0 : 1);
 
   @override
   double get speed => _controller.value.playbackSpeed;

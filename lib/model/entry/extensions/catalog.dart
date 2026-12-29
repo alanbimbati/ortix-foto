@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/keys.dart';
 import 'package:aves/model/entry/extensions/props.dart';
-import 'package:aves/model/media/geotiff.dart';
 import 'package:aves/model/media/video/metadata.dart';
 import 'package:aves/model/metadata/catalog.dart';
 import 'package:aves/ref/mime_types.dart';
@@ -36,22 +35,6 @@ extension ExtraAvesEntryCatalog on AvesEntry {
   Future<void> _catalogRasterImage({required bool background, required bool persist}) async {
     final fields = await metadataFetchService.getCatalogMetadata(this, background: background);
     await _applyCatalogSourceFields(catalogFields: fields, persistSourceFields: persist);
-
-    if (isGeotiff && !hasGps) {
-      final info = await metadataFetchService.getGeoTiffInfo(this);
-      if (info != null) {
-        final center = GeoTiffCoordinateConverter(
-          info: info,
-          entry: this,
-        ).center;
-        if (center != null) {
-          catalogMetadata = catalogMetadata?.copyWith(
-            latitude: center.latitude,
-            longitude: center.longitude,
-          );
-        }
-      }
-    }
   }
 
   Future<void> _catalogVideoLike({required bool background, required bool persistSourceFields}) async {

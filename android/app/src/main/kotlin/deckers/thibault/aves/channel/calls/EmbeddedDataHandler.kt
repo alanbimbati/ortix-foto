@@ -11,7 +11,6 @@ import com.drew.metadata.xmp.XmpDirectory
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safe
 import deckers.thibault.aves.metadata.Metadata
 import deckers.thibault.aves.metadata.MultiPage
-import deckers.thibault.aves.metadata.c2pa.C2paReading
 import deckers.thibault.aves.metadata.metadataextractor.MetadataExtractorHelper
 import deckers.thibault.aves.metadata.metadataextractor.SafeXmpReader
 import deckers.thibault.aves.metadata.xmp.GoogleDeviceContainer
@@ -45,7 +44,6 @@ class EmbeddedDataHandler(private val context: Context) : MethodCallHandler {
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "extractC2paResource" -> ioScope.launch { safe(call, result, ::extractC2paResource) }
             "extractExifThumbnail" -> ioScope.launch { safe(call, result, ::extractExifThumbnail) }
             "extractGoogleDeviceItem" -> ioScope.launch { safe(call, result, ::extractGoogleDeviceItem) }
             "extractJpegMpfItem" -> ioScope.launch { safe(call, result, ::extractJpegMpfItem) }
@@ -55,28 +53,6 @@ class EmbeddedDataHandler(private val context: Context) : MethodCallHandler {
             "extractXmpDataProp" -> ioScope.launch { safe(call, result, ::extractXmpDataProp) }
             else -> result.notImplemented()
         }
-    }
-
-    private fun extractC2paResource(call: MethodCall, result: MethodChannel.Result) {
-        val contentAddress = ContentAddress.fromMethodCall(call)
-        val displayName = call.argument<String>("displayName")
-        val dataUri = call.argument<String>("dataUri")
-        if (contentAddress == null || dataUri == null) {
-            result.error("extractC2paResource-args", "missing arguments", null)
-            return
-        }
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            result.error("extractC2paResource-unsupported", "c2pa-android library is usable only from Android P (API 28)", null)
-            return
-        }
-
-        C2paReading.openResource(context, contentAddress, dataUri)?.let { bytes ->
-            copyEmbeddedBytes(result, displayName, bytes)
-            return
-        }
-
-        result.error("extractC2paResource-empty", "failed to extract resource from C2PA at $contentAddress dataUri=$dataUri", null)
     }
 
     private fun extractExifThumbnail(call: MethodCall, result: MethodChannel.Result) {

@@ -88,7 +88,7 @@ object MediaStorePermissions : StoragePermissions {
         Log.i(LOG_TAG, "request write access to ${todoUris.size} uris")
         try {
             // creating a request with too many URIs will trigger a "large outgoing transaction"
-            val intentSender = MediaStore.createWriteRequest(activity.contentResolver, safeUris).intentSender
+            val intentSender = MediaStore.createWriteRequest(activity.contentResolver, todoUris).intentSender
             MainActivity.pendingPermissionCompleter = CompletableFuture<Boolean>()
             activity.startIntentSenderForResult(intentSender, MainActivity.SCOPED_STORAGE_PERMISSION_REQUEST, null, 0, 0, 0, null)
         } catch (ex: IllegalArgumentException) {

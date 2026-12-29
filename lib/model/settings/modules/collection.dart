@@ -1,7 +1,6 @@
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/settings/defaults.dart';
 import 'package:aves/model/settings/modules/common_layout.dart';
-import 'package:aves/services/media/enums.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves_model/aves_model.dart';
 
@@ -21,10 +20,6 @@ mixin CollectionSettings on SettingsAccess, CommonLayoutSettings {
   List<EntrySetAction> get collectionSelectionQuickActions => getEnumListOrDefault(SettingKeys.collectionSelectionQuickActionsKey, SettingsDefaults.collectionSelectionQuickActions, EntrySetAction.values);
 
   set collectionSelectionQuickActions(List<EntrySetAction> newValue) => set(SettingKeys.collectionSelectionQuickActionsKey, newValue.map((v) => v.name).toList());
-
-  Set<C2paValidity> get thumbnailCredentialValidity => getEnumListOrDefault(SettingKeys.thumbnailCredentialValidityKey, SettingsDefaults.thumbnailCredentialValidity, C2paValidity.values).toSet();
-
-  set thumbnailCredentialValidity(Set<C2paValidity> newValue) => set(SettingKeys.thumbnailCredentialValidityKey, newValue.map((v) => v.name).toList());
 
   bool get showThumbnailFavourite => getBool(SettingKeys.showThumbnailFavouriteKey) ?? SettingsDefaults.showThumbnailFavourite;
 

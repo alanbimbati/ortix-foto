@@ -2,27 +2,18 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:aves/model/entry/entry.dart';
-import 'package:aves/model/entry/extensions/keys.dart';
-import 'package:aves/model/entry/extensions/location.dart';
 import 'package:aves/model/entry/extensions/props.dart';
-import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/services/common/services.dart';
-import 'package:aves/services/media/enums.dart';
-import 'package:aves/utils/android_file_utils.dart';
-import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/action_mixins/permission_aware.dart';
 import 'package:aves/widgets/common/action_mixins/size_aware.dart';
-import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/dialogs/aves_dialog.dart';
 import 'package:aves/widgets/dialogs/video_speed_dialog.dart';
-import 'package:aves/widgets/dialogs/video_track_selection_dialog.dart';
 import 'package:aves/widgets/settings/video/video_settings_page.dart';
 import 'package:aves/widgets/viewer/controls/notifications.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:aves_video/aves_video.dart';
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:leak_tracker/leak_tracker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,12 +44,8 @@ class VideoActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
     const ToggleOverlayNotification(visible: true).dispatch(context);
 
     switch (action) {
-      case .videoCaptureFrame:
-        await _captureFrame(context, entry, controller);
       case .videoToggleMute:
         await controller.mute(!controller.isMuted);
-      case .videoSelectTracks:
-        await _showTrackSelectionDialog(context, controller);
       case .videoSetSpeed:
         await _showSpeedDialog(context, controller);
       case .videoABRepeat:
@@ -82,98 +69,6 @@ class VideoActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
       default:
         throw UnsupportedError('$action is not a video action');
     }
-  }
-
-  Future<void> _captureFrame(BuildContext context, AvesEntry entry, AvesVideoController controller) async {
-    final destinationAlbum = androidFileUtils.avesVideoCapturesPath;
-    final positionMillis = controller.currentPosition;
-    final Map<String, dynamic> newFields = {};
-
-    final bytes = await controller.captureFrame();
-    if (bytes != null) {
-      if (!await checkStoragePermissionForAlbums(context, {destinationAlbum})) return;
-
-      if (!await checkFreeSpace(context, bytes.length, destinationAlbum)) return;
-
-      final rotationDegrees = entry.rotationDegrees;
-      final latLng = entry.latLng;
-      final exif = <String, num>{
-        if (rotationDegrees != 0) 'rotationDegrees': rotationDegrees,
-        'dateTimeMillis': ?entry.catalogDateMillis,
-        'timeZoneOffsetMinutes': ?entry.catalogTimeZoneOffsetMinutes,
-        if (latLng != null) ...{
-          'latitude': latLng.latitude,
-          'longitude': latLng.longitude,
-        },
-      };
-
-      newFields.addAll(
-        await mediaEditService.captureFrame(
-          entry,
-          desiredName: '${entry.bestTitle}_${'$positionMillis'.padLeft(8, '0')}',
-          exif: exif,
-          bytes: bytes,
-          destinationAlbum: destinationAlbum,
-          nameConflictStrategy: NameConflictStrategy.rename,
-        ),
-      );
-    }
-    final success = newFields.isNotEmpty;
-
-    final l10n = context.l10n;
-    if (success) {
-      final _collection = collection;
-      // get navigator beforehand because
-      // local context may be deactivated when action is triggered after navigation
-      final navigator = Navigator.maybeOf(context);
-      final showAction = _collection != null
-          ? SnackBarAction(
-              label: l10n.showButtonLabel,
-              onPressed: () {
-                if (navigator != null) {
-                  final source = _collection.source;
-                  final newUri = newFields[EntryFields.uri] as String?;
-                  navigator.pushAndRemoveUntil(
-                    CollectionPage.buildMaterialPageRoute(
-                      source: source,
-                      filters: {StoredAlbumFilter(destinationAlbum, source.getStoredAlbumDisplayName(context, destinationAlbum))},
-                      highlightTest: (entry) => entry.uri == newUri,
-                    ),
-                    (route) => false,
-                  );
-                }
-              },
-            )
-          : null;
-      showFeedback(context, FeedbackType.info, l10n.genericSuccessFeedback, showAction);
-    } else {
-      showFeedback(context, FeedbackType.warn, l10n.genericFailureFeedback);
-    }
-  }
-
-  Future<void> _showTrackSelectionDialog(BuildContext context, AvesVideoController controller) async {
-    final tracks = controller.tracks;
-    final currentSelectedTracks = await Future.wait(MediaTrackType.values.map(controller.getSelectedTrack));
-
-    final userSelectedTracks = await showAvesDialog<Map<MediaTrackType, MediaTrackSummary?>>(
-      context: context,
-      builder: (context) => VideoTrackSelectionDialog(
-        tracks: Map.fromEntries(
-          tracks.map((track) {
-            final selectedTrack = currentSelectedTracks.nonNulls.firstWhereOrNull((v) => v.type == track.type);
-            final selected = selectedTrack != null && selectedTrack.index == track.index;
-            return MapEntry(track, selected);
-          }),
-        ),
-      ),
-      routeSettings: const RouteSettings(name: VideoTrackSelectionDialog.routeName),
-    );
-    if (userSelectedTracks == null || userSelectedTracks.isEmpty) return;
-
-    await Future.forEach<MapEntry<MediaTrackType, MediaTrackSummary?>>(
-      userSelectedTracks.entries,
-      (kv) => controller.selectTrack(kv.key, kv.value),
-    );
   }
 
   Future<void> _showSpeedDialog(BuildContext context, AvesVideoController controller) async {

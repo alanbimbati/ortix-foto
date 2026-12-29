@@ -22,7 +22,6 @@ class const FilterListDetails<T extends CollectionFilter>({
   super.key,
   required final FilterGridItem<T> gridItem,
   required final bool pinned,
-  required final bool locked,
 }) extends StatelessWidget {
   T get filter => gridItem.filter;
 
@@ -72,11 +71,9 @@ class const FilterListDetails<T extends CollectionFilter>({
             // otherwise the leading icon will be low-res scaled up/down
             textScaler: TextScaler.noScaling,
           ),
-          if (!locked) ...[
             const SizedBox(height: FilterListDetailsTheme.titleDetailPadding),
             if (detailsTheme.showDate) _buildDateRow(context, detailsTheme, hasTitleLeading),
             if (detailsTheme.showCount) _buildCountRow(context, detailsTheme, hasTitleLeading),
-          ],
         ],
       ),
     );

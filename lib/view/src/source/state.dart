@@ -6,8 +6,6 @@ extension ExtraSourceStateView on SourceState {
     return switch (this) {
       .loading => l10n.sourceStateLoading,
       .cataloguing => l10n.sourceStateCataloguing,
-      .locatingCountries => l10n.sourceStateLocatingCountries,
-      .locatingPlaces => l10n.sourceStateLocatingPlaces,
       .ready => null,
     };
   }

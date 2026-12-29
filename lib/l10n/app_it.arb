@@ -1,6 +1,6 @@
 {
-    "appName": "Aves",
-    "welcomeMessage": "Benvenuto in Aves",
+    "appName": "Ortix Foto",
+    "welcomeMessage": "Benvenuto in Ortix Foto",
     "welcomeOptional": "Opzionale",
     "welcomeTermsToggle": "Accetto i termini e le condizioni",
     "itemCount": "{count, plural, =1{{count} elemento} other{{count} elementi}}",
@@ -53,6 +53,7 @@
     "entryActionRotateCCW": "Ruota in senso antiorario",
     "entryActionRotateCW": "Ruota in senso orario",
     "entryActionFlip": "Capovolgi orizzontalmente",
+    "entryActionCrop": "Ritaglia",
     "entryActionPrint": "Stampa",
     "entryActionShare": "Condividi",
     "entryActionViewSource": "Visualizza sorgente",
@@ -165,7 +166,7 @@
     "addShortcutDialogLabel": "Etichetta scorciatoia",
     "addShortcutButtonLabel": "AGGIUNGI",
     "noMatchingAppDialogMessage": "Non ci sono app che possono gestire questo.",
-    "binEntriesConfirmationDialogMessage": "{count, plural, =1{Vuoi sposta questo elemento nel cestino?} other{Vuoi spostare questi {count} elementi nel cestino?}}",
+    "binEntriesConfirmationDialogMessage": "{count, plural, =1{Vuoi spostare questo elemento nel cestino?} other{Vuoi spostare questi {count} elementi nel cestino?}}",
     "deleteEntriesConfirmationDialogMessage": "{count, plural, =1{Vuoi eliminare questo elemento?} other{Vuoi eliminare questi {count} elementi?}}",
     "videoResumeDialogMessage": "Vuoi riprendere la riproduzione a {time}?",
     "videoStartOverButtonLabel": "RICOMINCIA",
@@ -247,15 +248,6 @@
     "aboutBugSaveLogInstruction": "Salva registri app in un file",
     "aboutBugReportInstruction": "Segnala su GitHub con i registri e le info di sistema",
     "aboutBugReportButton": "Segnala",
-    "aboutCreditsSectionTitle": "Ringraziamenti",
-    "aboutCreditsWorldAtlas": "Questa applicazione usa un file TopoJSON di [World Atlas]({link}) sotto licenza ISC.",
-    "@aboutCreditsWorldAtlas": {
-        "placeholders": {
-            "link": {
-                "type": "String"
-            }
-        }
-    },
     "aboutTranslatorsSectionTitle": "Traduttori",
     "aboutLicensesSectionTitle": "Licenze open-source",
     "aboutLicensesBanner": "Questa applicazione usa i seguenti pacchetti e librerie open-source.",
@@ -469,7 +461,7 @@
     "settingsAllowErrorReporting": "Segnalazione anonima errori",
     "settingsSaveSearchHistory": "Salva cronologia ricerche",
     "settingsEnableBin": "Usa cestino",
-    "settingsEnableBinSubtitle": "Conserva elementi eliminati per 30 giorni",
+    "settingsEnableBinSubtitle": "Conserva gli elementi eliminati finché non svuoti il cestino",
     "settingsHiddenItemsTile": "Elementi nascosti",
     "settingsHiddenItemsPageTitle": "Elementi nascosti",
     "settingsHiddenFiltersBanner": "Le foto e i video che corrispondono ai filtri nascosti non appariranno nella collezione.",
@@ -760,7 +752,6 @@
     "filterCredentialsValidityValidLabel": "Valido",
     "filterCredentialsValidityTrustedLabel": "Affidabile",
     "exportEntryDialogDimension": "Dimensione:",
-    "aboutCreditsStateFlags": "Le bandiere degli Stati provengono da Wikimedia Commons. Sono di dominio pubblico, ad eccezione di:",
     "sortRandomly": "Casualmente",
     "searchCredentialsSectionTitle": "Credenziali dei contenuti",
     "settingsThumbnailShowCredentialValidity": "Mostra validità delle credenziali",

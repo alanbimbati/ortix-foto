@@ -26,9 +26,6 @@ extension ExtraEntrySetActionView on EntrySetAction {
       .setHome => l10n.collectionActionSetHome,
       .emptyBin => l10n.collectionActionEmptyBin,
       // browsing or selecting
-      .map => l10n.menuActionMap,
-      .slideshow => l10n.menuActionSlideshow,
-      .stats => l10n.menuActionStats,
       .rescan => l10n.collectionActionRescan,
       // selecting
       .share => l10n.entryActionShare,
@@ -39,7 +36,6 @@ extension ExtraEntrySetActionView on EntrySetAction {
       .rename => l10n.entryActionRename,
       .convert => l10n.entryActionConvert,
       .copyToClipboard => l10n.entryActionCopyToClipboard,
-      .exportGpx => l10n.collectionActionExportGpx,
       .toggleFavourite =>
         // different data depending on toggle state
         l10n.entryActionAddFavourite,
@@ -81,9 +77,6 @@ extension ExtraEntrySetActionView on EntrySetAction {
       .setHome => AIcons.home,
       .emptyBin => AIcons.emptyBin,
       // browsing or selecting
-      .map => AIcons.map,
-      .slideshow => AIcons.slideshow,
-      .stats => AIcons.stats,
       .rescan => AIcons.refresh,
       // selecting
       .share => AIcons.share,
@@ -94,7 +87,6 @@ extension ExtraEntrySetActionView on EntrySetAction {
       .rename => AIcons.rename,
       .convert => AIcons.convert,
       .copyToClipboard => AIcons.clipboard,
-      .exportGpx => AIcons.route,
       .toggleFavourite =>
         // different data depending on toggle state
         AIcons.favourite,

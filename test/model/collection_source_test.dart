@@ -8,7 +8,6 @@ import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/covered/tag.dart';
 import 'package:aves/model/grouping/common.dart';
 import 'package:aves/model/grouping/convert.dart';
-import 'package:aves/model/metadata/address.dart';
 import 'package:aves/model/metadata/catalog.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
@@ -32,11 +31,6 @@ void main() {
 
   const aTag = 'sometag';
   const australiaLatLng = LatLng(-26, 141);
-  const australiaAddress = AddressDetails(
-    id: 0,
-    countryCode: 'AU',
-    countryName: 'AUS',
-  );
 
   setUpAll(() async {
     await setUpAllServices();
@@ -83,7 +77,7 @@ void main() {
     expect(source.allEntries.length, 1);
   });
 
-  test('album/country/tag hidden on launch when their items are hidden by entry prop', () async {
+  test('album/tag hidden on launch when their items are hidden by entry prop', () async {
     settings.hiddenFilters = {StoredAlbumFilter(testAlbum, 'whatever')};
 
     final image1 = FakeMediaStoreService.newImage(testAlbum, 'image1');
@@ -102,11 +96,10 @@ void main() {
 
     final source = await _initSource();
     expect(source.rawAlbums.length, 0);
-    expect(source.sortedCountries.length, 0);
     expect(source.sortedTags.length, 0);
   });
 
-  test('album/country/tag hidden on launch when their items are hidden by metadata', () async {
+  test('album/tag hidden on launch when their items are hidden by metadata', () async {
     settings.hiddenFilters = {TagFilter(aTag)};
 
     final image1 = FakeMediaStoreService.newImage(testAlbum, 'image1');
@@ -126,11 +119,9 @@ void main() {
 
     final source = await _initSource();
     expect(image1.tags, {aTag});
-    expect(image1.addressDetails, australiaAddress.copyWith(id: image1.id));
 
     expect(source.visibleEntries.length, 0);
     expect(source.rawAlbums.length, 0);
-    expect(source.sortedCountries.length, 0);
     expect(source.sortedTags.length, 0);
   });
 

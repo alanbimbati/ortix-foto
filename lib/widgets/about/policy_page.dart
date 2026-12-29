@@ -1,4 +1,5 @@
 import 'package:aves/model/settings/settings.dart';
+import 'package:aves/ortix/testi.dart';
 import 'package:aves/widgets/common/basic/markdown_container.dart';
 import 'package:aves/widgets/common/basic/scaffold.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
@@ -15,13 +16,12 @@ class const PolicyPage({super.key}) extends StatefulWidget {
 class _PolicyPageState extends State<PolicyPage> {
   late Future<String> _termsLoader;
 
-  static const _termsPath = 'assets/terms.md';
   static const _termsDirection = TextDirection.ltr;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _termsLoader = DefaultAssetBundle.of(context).loadString(_termsPath);
+    _termsLoader = DefaultAssetBundle.of(context).loadString('assets/privacy_${parlaItaliano(context) ? 'it' : 'en'}.md');
   }
 
   @override

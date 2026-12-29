@@ -2,14 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:leak_tracker/leak_tracker.dart';
 
 class AnalysisController {
-  final bool canStartService, force;
+  final bool force;
   final int progressTotal, progressOffset;
   final List<int>? entryIds;
 
   final ValueNotifier<bool> _stopSignal = ValueNotifier(false);
 
   new({
-    this.canStartService = true,
     this.entryIds,
     this.force = false,
     this.progressTotal = 0,

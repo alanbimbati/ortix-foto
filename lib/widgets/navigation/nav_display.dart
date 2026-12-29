@@ -6,11 +6,8 @@ import 'package:aves/theme/icons.dart';
 import 'package:aves/widgets/about/about_page.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/search/page.dart';
-import 'package:aves/widgets/debug/app_debug_page.dart';
 import 'package:aves/widgets/explorer/page.dart';
 import 'package:aves/widgets/filter_grids/albums_page.dart';
-import 'package:aves/widgets/filter_grids/countries_page.dart';
-import 'package:aves/widgets/filter_grids/places_page.dart';
 import 'package:aves/widgets/filter_grids/tags_page.dart';
 import 'package:aves/widgets/home/home_page.dart';
 import 'package:aves/widgets/settings/settings_page.dart';
@@ -39,16 +36,10 @@ class NavigationDisplay {
         return l10n.settingsHomeTile;
       case AlbumListPage.routeName:
         return l10n.drawerAlbumPage;
-      case CountryListPage.routeName:
-        return l10n.drawerCountryPage;
-      case PlaceListPage.routeName:
-        return l10n.drawerPlacePage;
       case TagListPage.routeName:
         return l10n.drawerTagPage;
       case AboutPage.routeName:
         return l10n.aboutPageTitle;
-      case AppDebugPage.routeName:
-        return 'Debug';
       case ExplorerPage.routeName:
         return l10n.explorerPageTitle;
       case SearchPage.routeName:
@@ -66,16 +57,10 @@ class NavigationDisplay {
         return AIcons.home;
       case AlbumListPage.routeName:
         return AIcons.album;
-      case CountryListPage.routeName:
-        return AIcons.country;
-      case PlaceListPage.routeName:
-        return AIcons.place;
       case TagListPage.routeName:
         return AIcons.tag;
       case AboutPage.routeName:
         return AIcons.info;
-      case AppDebugPage.routeName:
-        return AIcons.debug;
       case ExplorerPage.routeName:
         return AIcons.explorer;
       case SearchPage.routeName:

@@ -5,10 +5,7 @@ import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/album.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
-import 'package:aves/model/source/location/country.dart';
-import 'package:aves/model/source/location/place.dart';
 import 'package:aves/model/source/tag.dart';
-import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/theme/styles.dart';
@@ -19,12 +16,9 @@ import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/basic/text/outlined.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/extensions/media_query.dart';
-import 'package:aves/widgets/common/identity/aves_logo.dart';
-import 'package:aves/widgets/debug/app_debug_page.dart';
+import 'package:aves/ortix/logo.dart';
 import 'package:aves/widgets/explorer/page.dart';
 import 'package:aves/widgets/filter_grids/albums_page.dart';
-import 'package:aves/widgets/filter_grids/countries_page.dart';
-import 'package:aves/widgets/filter_grids/places_page.dart';
 import 'package:aves/widgets/filter_grids/tags_page.dart';
 import 'package:aves/widgets/home/home_page.dart';
 import 'package:aves/widgets/navigation/drawer/collection_nav_tile.dart';
@@ -74,44 +68,17 @@ class const AppDrawer({
   }
 }
 
-class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
+class _AppDrawerState extends State<AppDrawer> {
   // using the default controller conflicts
   // with bottom nav bar primary scroll monitoring
   final ScrollController _scrollController = ScrollController();
-  late Future<List<Object>> _profileSwitchFuture;
-  bool _profileSwitchPermissionRequested = false;
 
   CollectionLens? get currentCollection => widget.currentCollection;
 
   @override
-  void initState() {
-    super.initState();
-    _initProfileSwitchFuture();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == .resumed && _profileSwitchPermissionRequested) {
-      _profileSwitchPermissionRequested = false;
-      _initProfileSwitchFuture();
-      setState(() {});
-    }
-  }
-
-  void _initProfileSwitchFuture() {
-    _profileSwitchFuture = Future.wait([
-      appProfileService.canRequestInteractAcrossProfiles(),
-      appProfileService.canInteractAcrossProfiles(),
-      appProfileService.getProfileSwitchingLabel(),
-    ]);
   }
 
   @override
@@ -125,10 +92,6 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
       if (settings.enableBin) ...[
         const Divider(),
         binTile(context),
-      ],
-      if (!kReleaseMode) ...[
-        const Divider(),
-        debugTile,
       ],
     ];
 
@@ -207,7 +170,7 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
                   spacing: 16,
                   crossAxisAlignment: .center,
                   children: [
-                    const AvesLogo(size: 48),
+                    const OrtixLogo(size: 48),
                     OutlinedText(
                       textSpans: [
                         TextSpan(
@@ -244,29 +207,6 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
                     label: Text(l10n.drawerSettingsButton),
                   ),
                 ],
-              ),
-              FutureBuilder<List<Object>>(
-                future: _profileSwitchFuture,
-                builder: (context, snapshot) {
-                  final flags = snapshot.data;
-                  if (flags == null) return const SizedBox();
-
-                  final canRequestInteractAcrossProfiles = flags[0] as bool;
-                  final canSwitchProfile = flags[1] as bool;
-                  final profileSwitchingLabel = flags[2] as String;
-                  if ((!canRequestInteractAcrossProfiles && !canSwitchProfile) || profileSwitchingLabel.isEmpty) return const SizedBox();
-
-                  return OutlinedButton(
-                    onPressed: () async {
-                      if (canSwitchProfile) {
-                        await appProfileService.switchProfile();
-                      } else {
-                        _profileSwitchPermissionRequested = await appProfileService.requestInteractAcrossProfiles();
-                      }
-                    },
-                    child: Text(profileSwitchingLabel),
-                  );
-                },
               ),
               const SizedBox(height: 8),
             ],
@@ -375,16 +315,6 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
               stream: source.eventBus.on<AlbumsChangedEvent>(),
               builder: (context, _) => Text(itemCountFormatter.format(source.rawAlbums.length)),
             );
-          case CountryListPage.routeName:
-            trailing = StreamBuilder<CountriesChangedEvent>(
-              stream: source.eventBus.on<CountriesChangedEvent>(),
-              builder: (context, _) => Text(itemCountFormatter.format(source.sortedCountries.length)),
-            );
-          case PlaceListPage.routeName:
-            trailing = StreamBuilder<PlacesChangedEvent>(
-              stream: source.eventBus.on<PlacesChangedEvent>(),
-              builder: (context, _) => Text(itemCountFormatter.format(source.sortedPlaces.length)),
-            );
           case TagListPage.routeName:
             trailing = StreamBuilder<TagsChangedEvent>(
               stream: source.eventBus.on<TagsChangedEvent>(),
@@ -415,10 +345,4 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
       isSelected: () => currentCollection?.filters.contains(filter) ?? false,
     );
   }
-
-  Widget get debugTile => const PageNavTile(
-    // key is expected by test driver
-    key: Key('drawer-debug'),
-    navItem: AvesNavItem(routeName: AppDebugPage.routeName),
-  );
 }

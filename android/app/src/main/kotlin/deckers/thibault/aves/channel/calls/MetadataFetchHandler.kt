@@ -55,8 +55,6 @@ import deckers.thibault.aves.metadata.Mp4ParserHelper
 import deckers.thibault.aves.metadata.MultiPage
 import deckers.thibault.aves.metadata.PixyMetaHelper
 import deckers.thibault.aves.metadata.QuickTimeMetadata
-import deckers.thibault.aves.metadata.c2pa.C2paReading
-import deckers.thibault.aves.metadata.c2pa.C2paValidity
 import deckers.thibault.aves.metadata.metadataextractor.MetadataExtractorHelper
 import deckers.thibault.aves.metadata.metadataextractor.MetadataExtractorHelper.PNG_ITXT_DIR_NAME
 import deckers.thibault.aves.metadata.metadataextractor.MetadataExtractorHelper.PNG_LAST_MODIFICATION_TIME_FORMAT
@@ -129,7 +127,6 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "getContentCredentials" -> ioScope.launch { safe(call, result, ::getContentCredentials) }
             "getAllMetadata" -> ioScope.launch { safe(call, result, ::getAllMetadata) }
             "getCatalogMetadata" -> ioScope.launch { safe(call, result, ::getCatalogMetadata) }
             "getOverlayMetadata" -> ioScope.launch { safe(call, result, ::getOverlayMetadata) }
@@ -143,29 +140,6 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
             "getDate" -> ioScope.launch { safe(call, result, ::getDate) }
             "getFields" -> ioScope.launch { safe(call, result, ::getFields) }
             else -> result.notImplemented()
-        }
-    }
-
-    private fun getContentCredentials(call: MethodCall, result: MethodChannel.Result) {
-        val contentAddress = ContentAddress.fromMethodCall(call)
-        if (contentAddress == null) {
-            result.error("getContentCredentials-args", "missing arguments", null)
-            return
-        }
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            result.error("getContentCredentials-unsupported", "c2pa-android library is usable only from Android P (API 28)", null)
-            return
-        }
-
-        try {
-            val fields: FieldMap = hashMapOf(
-                "validity" to C2paReading.getValidity(context, contentAddress).toString(),
-                "json" to C2paReading.getManifestJson(context, contentAddress),
-            )
-            result.success(fields)
-        } catch (ex: FileNotFoundException) {
-            result.error("getContentCredentials-filenotfound", "failed to get content credentials for $contentAddress", ex)
         }
     }
 
@@ -549,7 +523,6 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
         return null
     }
 
-
     // for RAW images:
     // - `BitmapFactory` yields the decoded preview dimensions instead of the RAW dimensions,
     // - `ExifInterface` tags `TAG_IMAGE_[WIDTH|HEIGHT]` are documented as basic 0x0100|0x0101 tags,
@@ -709,30 +682,6 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
             )
             MemoryUtils.requestGarbageCollection()
         }
-
-        @RequiresApi(Build.VERSION_CODES.P)
-        fun addCredentialsFlags(contentAddress: ContentAddress, existingFlags: Int): Int {
-            var flags = existingFlags
-
-            try {
-                val validity = C2paReading.getValidity(context, contentAddress)
-
-                if (validity == C2paValidity.UNKNOWN) return flags
-                flags = flags or MASK_ARE_CREDENTIALS_PRESENT
-
-                if (validity == C2paValidity.INVALID) return flags
-                flags = flags or MASK_ARE_CREDENTIALS_VALID
-
-                if (validity == C2paValidity.VALID) return flags
-                flags = flags or MASK_ARE_CREDENTIALS_TRUSTED
-            } catch (ex: Exception) {
-                Log.w(LOG_TAG, "failed to get content credentials for $contentAddress", ex)
-            }
-
-            return flags
-        }
-
-        metadataMap[EntryFields.FLAGS] = addCredentialsFlags(contentAddress, (metadataMap[EntryFields.FLAGS] ?: 0) as Int)
 
         // report success even when empty
         result.success(metadataMap)

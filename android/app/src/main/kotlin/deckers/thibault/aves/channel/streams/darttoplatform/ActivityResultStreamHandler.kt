@@ -116,8 +116,8 @@ class ActivityResultStreamHandler(private val activity: Activity, arguments: Any
 
         try {
             var granted = true
-            // process URIs by chunk to avoid large inter-process transactions
-            contentAddresses.chunked(1000).forEach { chunked ->
+            // una richiesta sola fino a 2000 elementi, il massimo ammesso da Android
+            contentAddresses.chunked(2000).forEach { chunked ->
                 granted = granted and MediaStorePermissions.requestWriteAccess(activity, chunked)
             }
             success(granted)

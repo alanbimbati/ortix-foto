@@ -1,7 +1,6 @@
 import 'package:aves/locale/intl.dart';
 import 'package:aves/ref/mime_types.dart';
 import 'package:aves/services/common/services.dart';
-import 'package:aves/widgets/about/bug_report.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/identity/aves_expansion_tile.dart';
@@ -54,13 +53,6 @@ class _HomeErrorState extends State<HomeError> with FeedbackMixin {
                         ),
                       ),
                     ],
-                  ),
-                  AvesExpansionTile(
-                    title: l10n.aboutBugSectionTitle,
-                    locale: knownLocale,
-                    expandedNotifier: _expandedNotifier,
-                    showHighlight: false,
-                    children: const [BugReportContent()],
                   ),
                   AvesExpansionTile(
                     title: l10n.aboutDataUsageDatabase,

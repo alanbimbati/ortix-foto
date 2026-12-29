@@ -1,4 +1,5 @@
 import 'package:aves/model/entry/entry.dart';
+import 'package:aves/ortix/sync_widgets.dart';
 import 'package:aves/widgets/common/fx/borders.dart';
 import 'package:aves/widgets/common/grid/overlay.dart';
 import 'package:aves/widgets/common/grid/sections/mosaic/section_layout_builder.dart';
@@ -53,6 +54,7 @@ class const DecoratedThumbnail({
       children: [
         imageDecorator?.call(context, child) ?? child,
         ThumbnailEntryOverlay(entry: entry),
+        if (selectable) EntrySyncBadge(entry: entry),
         if (selectable) ...[
           GridItemSelectionOverlay<AvesEntry>(
             item: entry,

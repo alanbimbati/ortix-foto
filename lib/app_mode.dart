@@ -7,12 +7,7 @@ enum AppMode {
   pickFilteredMediaInternal,
   pickUnfilteredMediaInternal,
   pickFilterInternal,
-  previewMap,
-  screenSaver,
-  setWallpaper,
-  slideshow,
   view,
-  edit,
 }
 
 extension ExtraAppMode on AppMode {

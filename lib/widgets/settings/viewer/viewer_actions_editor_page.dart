@@ -31,7 +31,6 @@ class _ViewerActionEditorPageState extends State<ViewerActionEditorPage> {
       .move,
       .toggleFavourite,
       .rotateScreen,
-      .viewSource,
       .rotateCCW,
       .rotateCW,
       .flip,
