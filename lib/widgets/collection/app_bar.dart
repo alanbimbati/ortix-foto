@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:aves/app_mode.dart';
+import 'package:aves/model/filters/covered/stored_album.dart';
+import 'package:aves/ortix/album_bar.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/filters/container/dynamic_album.dart';
 import 'package:aves/model/filters/container/set_and.dart';
@@ -107,6 +109,12 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
   CollectionSource get source => collection.source;
 
   bool get showFilterBar => collection.visibleFilters.isNotEmpty;
+
+  /// La cartella dell'album aperto, se la pagina ne mostra uno solo.
+  String? get _shownAlbum {
+    final albums = collection.filters.whereType<StoredAlbumFilter>();
+    return albums.length == 1 && !settings.useTvLayout ? albums.first.album : null;
+  }
 
   static const double _mobileActionRowPadding = 4;
 
@@ -259,6 +267,7 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
                                   onRemove: onFilterTap,
                                 ),
                               ),
+                            if (_shownAlbum != null) AlbumShareBar(path: _shownAlbum!),
                             if (layoutBarEnabled) const LayoutBar(),
                             if (queryEnabled)
                               EntryQueryBar(
@@ -294,6 +303,9 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     }
     if (showFilterBar) {
       height += FilterBar.preferredHeight;
+    }
+    if (_shownAlbum != null) {
+      height += AlbumShareBar.preferredHeight(textScaler);
     }
     if (_showLayoutBar(context)) {
       height += LayoutBar.preferredHeight;

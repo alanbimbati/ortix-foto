@@ -80,6 +80,9 @@ class OrtixStatus {
   final bool available;
   final String code, explanation;
   final String? path;
+
+  /// Versione dell'app Ortix installata; null se non c'è.
+  final String? version;
   final int conflicts, ignored;
   final List<OrtixDevice> devices;
 
@@ -88,6 +91,7 @@ class OrtixStatus {
       code = map['code'] as String? ?? '',
       explanation = map['explanation'] as String? ?? '',
       path = map['path'] as String?,
+      version = map['version'] as String?,
       conflicts = map['conflicts'] as int? ?? 0,
       ignored = map['ignored'] as int? ?? 0,
       devices = ((map['devices'] as List?) ?? []).map((v) => OrtixDevice.fromMap(v as Map)).toList();
@@ -97,10 +101,7 @@ class OrtixDevice {
   final String name;
   final bool connected, updated;
 
-  new fromMap(Map map)
-    : name = map['name'] as String,
-      connected = map['connected'] as bool? ?? false,
-      updated = map['updated'] as bool? ?? false;
+  new fromMap(Map map) : name = map['name'] as String, connected = map['connected'] as bool? ?? false, updated = map['updated'] as bool? ?? false;
 }
 
 class const SyncLinkResult({
@@ -124,6 +125,8 @@ class SyncService with ChangeNotifier, WidgetsBindingObserver {
   final LinkedHashMap<String, SyncInfo> _cache = .new();
   final Map<String, Future<SyncInfo?>> _pending = {};
   int _generation = 0;
+  Future<OrtixStatus?>? _ortix;
+  final Map<String, Future<String?>> _marks = {};
   bool? _italian;
   StreamSubscription? _subscription;
   bool _observing = false;
@@ -176,7 +179,13 @@ class SyncService with ChangeNotifier, WidgetsBindingObserver {
     return null;
   }
 
-  Future<OrtixStatus?> ortix() async {
+  /// Si chiede una volta e vale finché Ortix non avvisa o si torna nell'app: la usano tutti gli album.
+  Future<OrtixStatus?> ortix() {
+    _listen();
+    return _ortix ??= _readOrtix();
+  }
+
+  Future<OrtixStatus?> _readOrtix() async {
     try {
       return OrtixStatus.fromMap(await _invoke('centro') as Map);
     } on PlatformException catch (e) {
@@ -187,8 +196,28 @@ class SyncService with ChangeNotifier, WidgetsBindingObserver {
     return null;
   }
 
-  /// Apre in Ortix la conferma per la cartella, o la scelta di con chi condividerla.
-  Future<bool> askOrtix({required bool share}) async => await _invoke(share ? 'centroCondividi' : 'centroCartella') as bool? ?? false;
+  /// La cartella sincronizzata da Syncthing che contiene [path], riconosciuta dal suo `.stfolder`.
+  Future<String?> syncRoot(String path) {
+    _listen();
+    return _marks[path] ??= _readSyncRoot(path);
+  }
+
+  Future<String?> _readSyncRoot(String path) async {
+    try {
+      return await _invoke('segno', {'path': path}) as String?;
+    } on PlatformException catch (e) {
+      debugPrint('sync marker failed with code=${e.code}');
+    } on MissingPluginException {
+      // nelle prove senza Android
+    }
+    return null;
+  }
+
+  /// Apre in Ortix la scelta di con chi condividere la sua cartella ([share]), oppure la conferma
+  /// della cartella, proponendo [path]: lì si scelgono anche i dispositivi.
+  Future<bool> askOrtix({required bool share, String? path}) async => await _invoke(share ? 'centroCondividi' : 'centroCartella', {'path': path}) as bool? ?? false;
+
+  Future<bool> openOrtix() async => await _invoke('centroApri') as bool? ?? false;
 
   /// Avviso da mostrare prima di eliminare o spostare; null se non riguarda altri dispositivi.
   /// [destination] è la cartella di arrivo di uno spostamento.
@@ -253,6 +282,8 @@ class SyncService with ChangeNotifier, WidgetsBindingObserver {
     _generation++;
     _cache.clear();
     _pending.clear();
+    _ortix = null;
+    _marks.clear();
     notifyListeners();
   }
 

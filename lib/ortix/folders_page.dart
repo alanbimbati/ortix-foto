@@ -9,7 +9,7 @@ import 'package:aves/widgets/common/basic/scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Quali cartelle leggere oltre a DCIM e Pictures.
+/// Quali cartelle leggere oltre a DCIM, Pictures e Ortix/Foto.
 class FoldersPage extends StatefulWidget {
   static const routeName = '/settings/folders';
 

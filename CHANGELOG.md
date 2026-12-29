@@ -1,5 +1,20 @@
 # Ortix Foto
 
+## [0.2.0] - 2026-12-29
+
+### Aggiunto
+
+- ogni album dice se è condiviso e con chi; «Condividi album» passa la cartella all'app Ortix, dove si scelgono i dispositivi
+- gli album condivisi hanno un bollino nella griglia
+- gli album ricevuti in `Ortix/Foto` si vedono senza configurare niente
+- cancellare o spostare da un album condiviso avvisa che i file spariscono anche dagli altri dispositivi
+- «Apri Ortix» nella pagina dello stato di Syncthing
+
+### Cambiato
+
+- gli stati usano le stesse parole delle altre app Ortix
+- lo stato della cartella secondo Ortix si vede anche a chi ha collegato la chiave di Syncthing
+
 ## [0.1.3] - 2026-12-29
 
 ### Cambiato

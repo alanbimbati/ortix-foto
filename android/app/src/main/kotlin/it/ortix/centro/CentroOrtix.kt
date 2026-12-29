@@ -122,9 +122,12 @@ class CentroOrtix(context: Context) {
 
     /**
      * Chiede a Ortix di assegnare una cartella: apre la sua schermata di conferma.
+     * [percorso] è la cartella che l'app usa o propone: Ortix la mostra, e decide la persona.
      * Al ritorno, in `onResume`, si rilegge [stato]. Falso se non si può chiedere.
      */
-    fun richiediCartella(activity: Activity): Boolean = richiedi(activity, METODO_RICHIEDI)
+    @JvmOverloads
+    fun richiediCartella(activity: Activity, percorso: String? = null): Boolean =
+        richiedi(activity, METODO_RICHIEDI, percorso)
 
     /**
      * Apre in Ortix la scelta dei dispositivi con cui condividere la cartella dell'app. L'app da sola
@@ -135,10 +138,10 @@ class CentroOrtix(context: Context) {
     /** Apre in Ortix la conferma per smettere di condividere. I file restano. */
     fun richiediRevoca(activity: Activity): Boolean = richiedi(activity, METODO_REVOCA)
 
-    private fun richiedi(activity: Activity, metodo: String): Boolean {
+    private fun richiedi(activity: Activity, metodo: String, percorso: String? = null): Boolean {
         if (!isGenuine()) return false
         return try {
-            val result = context.contentResolver.call(BASE, metodo, null, null) ?: return false
+            val result = context.contentResolver.call(BASE, metodo, percorso, null) ?: return false
             @Suppress("DEPRECATION")
             val pending = result.getParcelable<PendingIntent>(APRI) ?: return false
             val options = if (Build.VERSION.SDK_INT >= 34) {

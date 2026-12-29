@@ -8,12 +8,14 @@ class FolderFilter {
 
   new(Iterable<String> roots) : roots = roots.map(_withSlash).where((v) => v.length > 1).toSet().toList();
 
-  /// DCIM e Pictures di ogni memoria, più le cartelle aggiunte nelle impostazioni.
+  /// DCIM, Pictures e Ortix/Foto di ogni memoria, più le cartelle aggiunte nelle impostazioni.
   factory current() => FolderFilter([...currentDefaults(), ...settings.extraFolders]);
 
   static const List<String> defaultNames = [
     AndroidFileUtils.standardDirDcim,
     AndroidFileUtils.standardDirPictures,
+    // qui Ortix mette gli album ricevuti dagli altri dispositivi
+    'Ortix/Foto',
   ];
 
   static List<String> defaults(Iterable<String> volumePaths) => [

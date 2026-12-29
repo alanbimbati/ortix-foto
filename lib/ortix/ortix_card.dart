@@ -1,3 +1,4 @@
+import 'package:aves/ortix/album_share.dart';
 import 'package:aves/ortix/sync.dart';
 import 'package:aves/ortix/testi.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,22 +20,33 @@ class const OrtixCard({super.key, required final OrtixStatus status}) extends St
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.devices),
             title: Text(device.name),
-            subtitle: Text(
-              device.updated
-                  ? t(context, 'Collegato e aggiornato', 'Connected and up to date')
-                  : device.connected
-                  ? t(context, 'Collegato, non ancora aggiornato', 'Connected, not up to date yet')
-                  : t(context, 'Non collegato adesso', 'Not connected now'),
-            ),
+            subtitle: Text(AlbumShare.deviceLabel(device, parlaItaliano(context))),
           ),
         if (status.conflicts > 0) Text(t(context, 'Conflitti da risolvere in Ortix: ${status.conflicts}', 'Conflicts to solve in Ortix: ${status.conflicts}')),
         if (status.ignored > 0) Text(t(context, 'File che restano solo su questo telefono: ${status.ignored}', 'Files that stay on this phone only: ${status.ignored}')),
-        OutlinedButton(
-          onPressed: () => syncService.askOrtix(share: status.path != null),
-          child: Text(
-            status.path == null ? t(context, 'Scegli la cartella in Ortix', 'Choose the folder in Ortix') : t(context, 'Condividi da Ortix', 'Share from Ortix'),
+        if (status.version != null && !status.available)
+          TextButton(onPressed: syncService.openOrtix, child: Text(t(context, 'Apri Ortix', 'Open Ortix')))
+        else if (status.version == null)
+          Text(
+            t(
+              context,
+              'Per condividere gli album installa l\'app Ortix e abbina l\'altro dispositivo. Poi apri un album e tocca «Condividi album».',
+              'To share albums install the Ortix app and pair the other device. Then open an album and tap “Share album”.',
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () => syncService.askOrtix(share: status.path != null),
+                child: Text(
+                  status.path == null ? t(context, 'Scegli la cartella in Ortix', 'Choose the folder in Ortix') : t(context, 'Condividi da Ortix', 'Share from Ortix'),
+                ),
+              ),
+              TextButton(onPressed: syncService.openOrtix, child: Text(t(context, 'Apri Ortix', 'Open Ortix'))),
+            ],
           ),
-        ),
       ],
     );
   }

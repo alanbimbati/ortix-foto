@@ -2,6 +2,7 @@ package it.ortix.foto
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import it.ortix.centro.CentroOrtix
 import it.ortix.centro.CentroOrtix.Codici
 import it.ortix.foto.sync.Conseguenza
@@ -11,12 +12,14 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** La cartella che l'app Ortix ha assegnato a Ortix Foto. */
-class CartellaOrtix(context: Context) {
+class CartellaOrtix(private val context: Context) {
     private val centro = CentroOrtix(context)
 
     suspend fun stato(): Map<String, Any?> = withContext(Dispatchers.IO) {
         val stato = centro.stato()
         mapOf(
+            // la versione dice se Ortix accetta la cartella che l'app gli passa
+            "version" to versione(),
             "available" to stato.disponibile,
             "code" to stato.codice,
             "explanation" to stato.spiegazione,
@@ -29,14 +32,38 @@ class CartellaOrtix(context: Context) {
         )
     }
 
-    fun chiedi(activity: Activity, condividi: Boolean): Boolean =
-        if (condividi) centro.richiediCondivisione(activity) else centro.richiediCartella(activity)
+    fun chiedi(activity: Activity, condividi: Boolean, percorso: String? = null): Boolean =
+        if (condividi) centro.richiediCondivisione(activity) else centro.richiediCartella(activity, percorso)
+
+    /** Apre Ortix; falso se non c'è. */
+    fun apri(activity: Activity): Boolean {
+        val avvio = activity.packageManager.getLaunchIntentForPackage(CentroOrtix.PACCHETTO) ?: return false
+        activity.startActivity(avvio)
+        return true
+    }
+
+    /** Null se Ortix non è installato. */
+    private fun versione(): String? = try {
+        context.packageManager.getPackageInfo(CentroOrtix.PACCHETTO, 0).versionName
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    /** Avvisa quando Ortix ha qualcosa di nuovo da dire; si smette con [smetti]. */
+    fun osserva(ascolto: () -> Unit): Any? = centro.osserva { ascolto() }
+
+    fun smetti(chiave: Any?) = centro.smetti(chiave)
 
     /** Aggiunge agli avvisi la cartella di Ortix, se è condivisa e i file ne escono. */
     suspend fun aggiungi(risposta: Conseguenza, file: List<File>, arrivo: File?): Conseguenza = withContext(Dispatchers.IO) {
         val stato = centro.stato()
-        val nome = tocca(stato.codice, stato.percorso, file.map { it.path }, arrivo?.path)
-        if (nome == null || nome in risposta.linkedOnly) risposta else risposta.copy(linkedOnly = risposta.linkedOnly + nome)
+        val percorsi = file.map { it.path }
+        val assegnata = tocca(stato.codice, stato.percorso, percorsi, arrivo?.path)
+        // gli album condivisi che non sono la cartella seguita da Ortix si riconoscono dal segnale
+        val segnate = file.mapNotNull { SegnoSyncthing.radice(it) }.distinct()
+            .mapNotNull { tocca(Codici.COLLEGATA, it.path, percorsi, arrivo?.path) }
+        val nuove = (listOfNotNull(assegnata) + segnate).distinct().filter { it !in risposta.linkedOnly }
+        if (nuove.isEmpty()) risposta else risposta.copy(linkedOnly = risposta.linkedOnly + nuove)
     }
 
     companion object {

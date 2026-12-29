@@ -17,6 +17,9 @@ class FiltroCartelleTest {
             assertTrue(filtro.accetta("$memoria/DCIM/a.jpg"))
             assertTrue(filtro.accetta("$memoria/Pictures/Viaggi/2024/Roma/b.mp4"))
             assertTrue(filtro.accetta("$memoria/pictures/b.jpg"))
+            // gli album ricevuti con Ortix; il resto di Ortix no
+            assertTrue(filtro.accetta("$memoria/Ortix/Foto/Gita/a.jpg"))
+            assertFalse(filtro.accetta("$memoria/Ortix/Note/a.jpg"))
         }
     }
 

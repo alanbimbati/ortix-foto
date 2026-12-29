@@ -38,6 +38,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
@@ -47,6 +48,7 @@ class SyncHandler(private val context: Context) : MethodChannel.MethodCallHandle
     private val repository = RepositorySync.get(context)
     private val ortix = CartellaOrtix(context)
     private var ascolto: Job? = null
+    private var osservatore: Any? = null
 
     private val clipboard get() = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
@@ -84,8 +86,10 @@ class SyncHandler(private val context: Context) : MethodChannel.MethodCallHandle
         "quadro" -> quadro()
         "conseguenze" -> conseguenze(call.argument<List<String>>("paths").orEmpty().map { File(it) }, call.argument<Boolean>("moving") ?: false, call.argument<String>("destination")?.let { File(it) })
         "centro" -> ortix.stato()
-        "centroCartella" -> ortix.chiedi(context as Activity, condividi = false)
+        "centroCartella" -> ortix.chiedi(context as Activity, condividi = false, percorso = call.argument<String>("path"))
         "centroCondividi" -> ortix.chiedi(context as Activity, condividi = true)
+        "centroApri" -> ortix.apri(context as Activity)
+        "segno" -> withContext(Dispatchers.IO) { SegnoSyncthing.radice(File(call.argument<String>("path")!!))?.path }
         "ricontrolla" -> {
             repository.invalidate()
             repository.linkedByMarker(memorie(), true)
@@ -244,6 +248,9 @@ class SyncHandler(private val context: Context) : MethodChannel.MethodCallHandle
     /** Ascolta Syncthing solo finché l'interfaccia è in primo piano e lo chiede. */
     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
         ascolto?.cancel()
+        osservatore?.let { ortix.smetti(it) }
+        var cambi = -1
+        osservatore = ortix.osserva { events.success(cambi--) }
         ascolto = scope.launch {
             launch { repository.version.drop(1).collect { events.success(it) } }
             repository.watch()
@@ -253,6 +260,8 @@ class SyncHandler(private val context: Context) : MethodChannel.MethodCallHandle
     override fun onCancel(arguments: Any?) {
         ascolto?.cancel()
         ascolto = null
+        osservatore?.let { ortix.smetti(it) }
+        osservatore = null
     }
 
     fun dispose() = scope.cancel()

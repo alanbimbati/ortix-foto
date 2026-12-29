@@ -30,9 +30,16 @@ void main() {
     return source;
   }
 
-  test('DCIM e Pictures su tutte le memorie, senza configurare nulla', () {
+  test('DCIM, Pictures e Ortix/Foto su tutte le memorie, senza configurare nulla', () {
     final filter = FolderFilter.current();
-    expect(filter.roots, ['${internal}DCIM/', '${internal}Pictures/', '${card}DCIM/', '${card}Pictures/']);
+    expect(filter.roots, [
+      '${internal}DCIM/',
+      '${internal}Pictures/',
+      '${internal}Ortix/Foto/',
+      '${card}DCIM/',
+      '${card}Pictures/',
+      '${card}Ortix/Foto/',
+    ]);
     for (final v in ['DCIM/a.jpg', 'DCIM/Camera/a.jpg', 'Pictures/Viaggi/2024/a.jpg', 'pictures/a.jpg']) {
       expect(filter.accepts('$internal$v'), true, reason: v);
       expect(filter.accepts('$card$v'), true, reason: v);

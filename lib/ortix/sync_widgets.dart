@@ -4,6 +4,7 @@ import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/filters/container/album_group.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/selection.dart';
+import 'package:aves/ortix/album_bar.dart';
 import 'package:aves/ortix/sync.dart';
 import 'package:aves/ortix/sync_page.dart';
 import 'package:aves/ortix/testi.dart';
@@ -165,7 +166,30 @@ class const AlbumSyncBadge({
   @override
   Widget build(BuildContext context) {
     if (context.select<Selection<FilterGridItem<AlbumBaseFilter>>?, bool>((v) => v?.isSelecting ?? false)) return const SizedBox();
-    return SyncBadge(path: path, directory: true, size: 16);
+    // con la chiave parla Syncthing; senza, quello che sanno Ortix e il segnale nella cartella
+    return SyncStatusBuilder(
+      path: path,
+      directory: true,
+      builder: (context, info) => info != null && info.show
+          ? SyncBadge(path: path, directory: true, size: 16)
+          : AlbumShareBuilder(
+              path: path,
+              builder: (context, share, ortix) {
+                if (share == null || !share.isShared) return const SizedBox();
+                return IgnorePointer(
+                  child: Semantics(
+                    label: share.label(parlaItaliano(context)),
+                    child: Container(
+                      margin: const EdgeInsets.all(3),
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(color: Color(0xB3000000), shape: BoxShape.circle),
+                      child: const Icon(Icons.people_outline, size: 16, color: Color(0xFF8FD86E)),
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
   }
 }
 

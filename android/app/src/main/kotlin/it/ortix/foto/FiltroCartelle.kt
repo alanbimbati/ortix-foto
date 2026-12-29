@@ -48,7 +48,7 @@ class FiltroCartelle(radici: Collection<String>) {
     }
 
     companion object {
-        val CARTELLE_PREDEFINITE = listOf("DCIM", "Pictures")
+        val CARTELLE_PREDEFINITE = listOf("DCIM", "Pictures", "Ortix/Foto")
 
         private val ESCLUSI_SQL = listOf("%/.stversions/%", "%/.stfolder/%", "%/.syncthing.%", "%/~syncthing~%")
 

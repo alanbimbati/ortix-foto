@@ -57,8 +57,7 @@ class _SyncPageState extends State<SyncPage> {
   Future<void> _load() async {
     final request = ++_request;
     final overview = await syncService.overview();
-    // Ortix serve solo a chi non ha collegato la sua chiave.
-    final ortix = widget.keyOnly || overview?.configured != false ? null : await syncService.ortix();
+    final ortix = widget.keyOnly ? null : await syncService.ortix();
     if (mounted && request == _request) {
       setState(() {
         _overview = overview;
@@ -162,7 +161,9 @@ class _SyncPageState extends State<SyncPage> {
                 controller: _scrollController,
                 padding: const EdgeInsets.all(16),
                 children: [
-                  if (_ortix case final ortix? when ortix.available) OrtixCard(status: ortix) else _buildSummary(context, overview),
+                  // senza chiave parla Ortix; con la chiave si vedono entrambi
+                  if (overview.configured || _ortix == null) _buildSummary(context, overview),
+                  if (_ortix case final ortix?) OrtixCard(status: ortix),
                   if (_busy) const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: LinearProgressIndicator()),
                   if (_result?.message case final message?) _buildResult(context, message),
                   if (!overview.configured) ...widget.keyOnly ? _buildLink(context, overview) : _buildWithoutKey(context),
