@@ -54,7 +54,8 @@ class AvesColorsProvider extends StatelessWidget {
 }
 
 abstract class AvesColorsData {
-  static const defaultAccent = Colors.indigoAccent;
+  // verde Ortix: stile comune delle app, i valori completi sono in `lib/ortix/colori.dart`
+  static const defaultAccent = Color(0xFF2E7D23);
   static const _neutralOnDark = Colors.white;
   static const _neutralOnLight = Color(0xAA000000);
 

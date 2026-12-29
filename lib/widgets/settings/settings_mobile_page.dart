@@ -1,5 +1,6 @@
 import 'package:aves/model/settings/enums/accessibility_animations.dart';
 import 'package:aves/model/settings/settings.dart';
+import 'package:aves/ortix/settings_layout.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/bars/app_bar/title.dart';
@@ -73,7 +74,7 @@ class _SettingsMobilePageState extends State<SettingsMobilePage> with FeedbackMi
           bottom: false,
           child: AnimationLimiter(
             child: SettingsListView(
-              children: SettingsPage.sections.map((v) => v.build(context, _expandedNotifier)).toList(),
+              children: impostazioniInVista(context, _expandedNotifier),
             ),
           ),
         ),

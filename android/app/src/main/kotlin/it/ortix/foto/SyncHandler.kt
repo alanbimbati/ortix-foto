@@ -1,5 +1,6 @@
 package it.ortix.foto
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -44,6 +45,7 @@ import java.io.File
 class SyncHandler(private val context: Context) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val repository = RepositorySync.get(context)
+    private val ortix = CartellaOrtix(context)
     private var ascolto: Job? = null
 
     private val clipboard get() = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -81,6 +83,9 @@ class SyncHandler(private val context: Context) : MethodChannel.MethodCallHandle
 
         "quadro" -> quadro()
         "conseguenze" -> conseguenze(call.argument<List<String>>("paths").orEmpty().map { File(it) }, call.argument<Boolean>("moving") ?: false, call.argument<String>("destination")?.let { File(it) })
+        "centro" -> ortix.stato()
+        "centroCartella" -> ortix.chiedi(context as Activity, condividi = false)
+        "centroCondividi" -> ortix.chiedi(context as Activity, condividi = true)
         "ricontrolla" -> {
             repository.invalidate()
             repository.linkedByMarker(memorie(), true)
@@ -178,7 +183,9 @@ class SyncHandler(private val context: Context) : MethodChannel.MethodCallHandle
     /** `disappears`: qualcosa sparisce, o potrebbe sparire, dagli altri dispositivi. */
     private suspend fun conseguenze(file: List<File>, spostando: Boolean, arrivo: File?): Map<String, Any?>? {
         if (file.isEmpty()) return null
-        val risposta = withTimeoutOrNull(8_000) { repository.consequences(file, arrivo) } ?: return mapOf(
+        val letto = withTimeoutOrNull(8_000) { repository.consequences(file, arrivo) }
+        // Senza chiave Ortix sa se la sua cartella è condivisa anche quando il segnale non si legge.
+        val risposta = letto?.let { if (repository.isConfigured) it else ortix.aggiungi(it, file, arrivo) } ?: return mapOf(
             "text" to t(
                 "Attenzione: Syncthing non ha risposto in tempo. Se questi file sono sincronizzati, spariranno anche dagli altri dispositivi.",
                 "Warning: Syncthing did not answer in time. If these files are synced, they will also disappear from the other devices."

@@ -13,12 +13,12 @@ abstract class SettingsSection {
 
   Future<List<SettingsTile>> tiles(BuildContext context);
 
-  Widget build(BuildContext sectionContext, ValueNotifier<String?> expandedNotifier) {
+  Widget build(BuildContext sectionContext, ValueNotifier<String?> expandedNotifier, {bool Function(SettingsTile tile)? where}) {
     return FutureBuilder<List<SettingsTile>>(
       future: tiles(sectionContext),
       builder: (tileContext, snapshot) {
-        final tiles = snapshot.data;
-        if (tiles == null) return const SizedBox();
+        final tiles = where == null ? snapshot.data : snapshot.data?.where(where).toList();
+        if (tiles == null || tiles.isEmpty) return const SizedBox();
 
         return AvesExpansionTile(
           // key is expected by test driver

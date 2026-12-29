@@ -3,6 +3,7 @@ import 'package:aves/ortix/spostamenti.dart';
 import 'package:aves/ortix/sync_page.dart';
 import 'package:aves/ortix/testi.dart';
 import 'package:aves/services/common/services.dart';
+import 'package:aves/theme/colors.dart';
 import 'package:aves/widgets/settings/common/tile_leading.dart';
 import 'package:aves/widgets/settings/common/tiles/single_selection.dart';
 import 'package:aves/widgets/settings/common/tiles/sub_page.dart';
@@ -17,7 +18,7 @@ class OrtixSection extends SettingsSection {
   @override
   Widget icon(BuildContext context) => const SettingsTileLeading(
     icon: Icons.folder_outlined,
-    color: Color(0xFF1A73E8),
+    color: AvesColorsData.defaultAccent,
   );
 
   @override
@@ -25,14 +26,15 @@ class OrtixSection extends SettingsSection {
 
   @override
   Future<List<SettingsTile>> tiles(BuildContext context) async => [
-    _FoldersTile(),
-    _SyncTile(),
-    _ConfirmMoveTile(),
+    FoldersTile(),
+    SyncTile(),
+    ConfirmMoveTile(),
     if (await storagePermissionService.getMediaManagement() != null) _MediaManagementTile(),
+    _KeyTile(),
   ];
 }
 
-class _FoldersTile extends SettingsTile {
+class FoldersTile extends SettingsTile {
   @override
   List<String> get settingKeys => [SettingKeys.extraFoldersKey];
 
@@ -47,7 +49,7 @@ class _FoldersTile extends SettingsTile {
   );
 }
 
-class _SyncTile extends SettingsTile {
+class SyncTile extends SettingsTile {
   @override
   List<String> get settingKeys => [];
 
@@ -62,7 +64,7 @@ class _SyncTile extends SettingsTile {
   );
 }
 
-class _ConfirmMoveTile extends SettingsTile {
+class ConfirmMoveTile extends SettingsTile {
   @override
   List<String> get settingKeys => [SettingKeys.confirmEveryMoveKey];
 
@@ -90,4 +92,19 @@ class _MediaManagementTile extends SettingsTile {
 
   @override
   Widget build(BuildContext context) => GestioneContenutiTile(title: title(context));
+}
+
+class _KeyTile extends SettingsTile {
+  @override
+  List<String> get settingKeys => [];
+
+  @override
+  String title(BuildContext context) => t(context, 'Chiave API di Syncthing', 'Syncthing API key');
+
+  @override
+  Widget build(BuildContext context) => SettingsSubPageTile(
+    title: title,
+    routeName: SyncPage.keyRouteName,
+    builder: (context) => const SyncPage(keyOnly: true),
+  );
 }

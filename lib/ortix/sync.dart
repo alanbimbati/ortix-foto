@@ -75,6 +75,34 @@ class SyncOverview {
       devices = ((map['devices'] as List?) ?? []).map((v) => SyncDevice.fromMap(v as Map)).toList();
 }
 
+/// Quello che l'app Ortix sa della cartella assegnata a questa app. Non parla delle singole foto.
+class OrtixStatus {
+  final bool available;
+  final String code, explanation;
+  final String? path;
+  final int conflicts, ignored;
+  final List<OrtixDevice> devices;
+
+  new fromMap(Map map)
+    : available = map['available'] as bool? ?? false,
+      code = map['code'] as String? ?? '',
+      explanation = map['explanation'] as String? ?? '',
+      path = map['path'] as String?,
+      conflicts = map['conflicts'] as int? ?? 0,
+      ignored = map['ignored'] as int? ?? 0,
+      devices = ((map['devices'] as List?) ?? []).map((v) => OrtixDevice.fromMap(v as Map)).toList();
+}
+
+class OrtixDevice {
+  final String name;
+  final bool connected, updated;
+
+  new fromMap(Map map)
+    : name = map['name'] as String,
+      connected = map['connected'] as bool? ?? false,
+      updated = map['updated'] as bool? ?? false;
+}
+
 class const SyncLinkResult({
   required final bool ok,
   final String? message,
@@ -147,6 +175,20 @@ class SyncService with ChangeNotifier, WidgetsBindingObserver {
     }
     return null;
   }
+
+  Future<OrtixStatus?> ortix() async {
+    try {
+      return OrtixStatus.fromMap(await _invoke('centro') as Map);
+    } on PlatformException catch (e) {
+      debugPrint('ortix status failed with code=${e.code}');
+    } on MissingPluginException {
+      // nelle prove senza Android
+    }
+    return null;
+  }
+
+  /// Apre in Ortix la conferma per la cartella, o la scelta di con chi condividerla.
+  Future<bool> askOrtix({required bool share}) async => await _invoke(share ? 'centroCondividi' : 'centroCartella') as bool? ?? false;
 
   /// Avviso da mostrare prima di eliminare o spostare; null se non riguarda altri dispositivi.
   /// [destination] è la cartella di arrivo di uno spostamento.

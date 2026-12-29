@@ -1,5 +1,17 @@
 # Ortix Foto
 
+## [0.1.3] - 2026-12-29
+
+### Cambiato
+
+- impostazioni: le voci principali sono in vista, le altre sotto «Avanzate»; valori e scelte restano
+- colori comuni Ortix, chiari e scuri
+- senza chiave di Syncthing, lo stato della cartella arriva dall'app Ortix; la chiave API sta sotto «Avanzate»
+
+### Corretto
+
+- l'app non contiene più percorsi del computer che l'ha compilata
+
 ## [0.1.2] - 2026-12-28
 
 ### Cambiato

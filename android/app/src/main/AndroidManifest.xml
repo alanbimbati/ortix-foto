@@ -60,6 +60,8 @@
         from Android 11 (API 30), `url_launcher` method `canLaunchUrl()` will return false,
         if appropriate intents are not declared, cf https://pub.dev/packages/url_launcher#configuration=
         -->
+        <!-- per chiedere all'app Ortix lo stato della cartella -->
+        <package android:name="it.ortix.file" />
         <!-- per aprire l'app Syncthing -->
         <package android:name="com.github.catfriend1.syncthingfork" />
         <package android:name="com.github.catfriend1.syncthingandroid" />

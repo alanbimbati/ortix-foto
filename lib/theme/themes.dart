@@ -1,3 +1,5 @@
+import 'package:aves/ortix/colori.dart';
+import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/styles.dart';
 import 'package:aves/widgets/aves_app.dart';
 import 'package:aves/widgets/settings/language/locales.dart';
@@ -179,7 +181,7 @@ class Themes {
 
   static ThemeData lightTheme(Color accentColor, bool deviceInitialized, KnownLocale locale) {
     final onAccent = ColorUtils.textColorOn(accentColor);
-    final colors = ColorScheme.fromSeed(
+    var colors = ColorScheme.fromSeed(
       seedColor: accentColor,
       brightness: Brightness.light,
       primary: accentColor,
@@ -188,6 +190,7 @@ class Themes {
       onSecondary: onAccent,
       onSurface: _lightOnSurface,
     );
+    if (accentColor == AvesColorsData.defaultAccent) colors = coloriOrtix(colors);
     final textTheme = _lightThemeTypo;
     return _baseTheme(colors, deviceInitialized).copyWith(
       // TYPOGRAPHY & ICONOGRAPHY
@@ -238,7 +241,7 @@ class Themes {
       onSecondary: onAccent,
       onSurface: _darkOnSurface,
     );
-    return colors;
+    return accentColor == AvesColorsData.defaultAccent ? coloriOrtix(colors) : colors;
   }
 
   static ThemeData _baseDarkTheme(ColorScheme colors, bool deviceInitialized, KnownLocale locale) {

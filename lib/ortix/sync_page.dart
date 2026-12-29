@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aves/ortix/ortix_card.dart';
 import 'package:aves/ortix/sync.dart';
 import 'package:aves/ortix/sync_widgets.dart';
 import 'package:aves/ortix/testi.dart';
@@ -13,8 +14,12 @@ import 'package:material_ui/material_ui.dart';
 /// Cartelle collegate, dispositivi e collegamento facoltativo con la chiave API.
 class SyncPage extends StatefulWidget {
   static const routeName = '/settings/syncthing';
+  static const keyRouteName = '/settings/syncthing_key';
 
-  const new({super.key});
+  /// Solo il collegamento con la chiave API, che sta sotto «Avanzate».
+  final bool keyOnly;
+
+  const new({super.key, this.keyOnly = false});
 
   static Future<void> open(BuildContext context) async => Navigator.maybeOf(context)?.push(
     MaterialPageRoute(
@@ -29,6 +34,7 @@ class SyncPage extends StatefulWidget {
 
 class _SyncPageState extends State<SyncPage> {
   SyncOverview? _overview;
+  OrtixStatus? _ortix;
   bool _busy = false;
   SyncLinkResult? _result;
   int _request = 0;
@@ -51,7 +57,14 @@ class _SyncPageState extends State<SyncPage> {
   Future<void> _load() async {
     final request = ++_request;
     final overview = await syncService.overview();
-    if (mounted && request == _request) setState(() => _overview = overview);
+    // Ortix serve solo a chi non ha collegato la sua chiave.
+    final ortix = widget.keyOnly || overview?.configured != false ? null : await syncService.ortix();
+    if (mounted && request == _request) {
+      setState(() {
+        _overview = overview;
+        _ortix = ortix;
+      });
+    }
   }
 
   /// [attempt] riceve true quando l'utente ha accettato di mandare la chiave senza HTTPS.
@@ -133,7 +146,7 @@ class _SyncPageState extends State<SyncPage> {
     final overview = _overview;
     return AvesScaffold(
       appBar: AppBar(
-        title: const Text('Syncthing'),
+        title: Text(widget.keyOnly ? t(context, 'Chiave API di Syncthing', 'Syncthing API key') : 'Syncthing'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -149,11 +162,11 @@ class _SyncPageState extends State<SyncPage> {
                 controller: _scrollController,
                 padding: const EdgeInsets.all(16),
                 children: [
-                  _buildSummary(context, overview),
+                  if (_ortix case final ortix? when ortix.available) OrtixCard(status: ortix) else _buildSummary(context, overview),
                   if (_busy) const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: LinearProgressIndicator()),
                   if (_result?.message case final message?) _buildResult(context, message),
-                  if (!overview.configured) ..._buildLink(context, overview),
-                  if (overview.folders.isNotEmpty) ...[
+                  if (!overview.configured) ...widget.keyOnly ? _buildLink(context, overview) : _buildWithoutKey(context),
+                  if (!widget.keyOnly && overview.folders.isNotEmpty) ...[
                     _heading(context, t(context, 'Cartelle collegate', 'Linked folders')),
                     ...overview.folders.map(
                       (v) => Padding(
@@ -162,7 +175,7 @@ class _SyncPageState extends State<SyncPage> {
                       ),
                     ),
                   ],
-                  if (overview.devices.isNotEmpty) ...[
+                  if (!widget.keyOnly && overview.devices.isNotEmpty) ...[
                     _heading(context, t(context, 'Dispositivi', 'Devices')),
                     ...overview.devices.map(
                       (v) => ListTile(
@@ -173,8 +186,10 @@ class _SyncPageState extends State<SyncPage> {
                       ),
                     ),
                   ],
-                  _heading(context, t(context, 'Che cosa vuol dire', 'What it means')),
-                  ..._legend(context),
+                  if (!widget.keyOnly) ...[
+                    _heading(context, t(context, 'Che cosa vuol dire', 'What it means')),
+                    ..._legend(context),
+                  ],
                   if (overview.configured) ...[
                     const Divider(height: 32),
                     if (overview.certificate case final certificate?)
@@ -195,6 +210,35 @@ class _SyncPageState extends State<SyncPage> {
       ),
     );
   }
+
+  List<Widget> _buildWithoutKey(BuildContext context) => [
+    const SizedBox(height: 24),
+    Text(
+      _ortix?.available == true
+          ? t(
+              context,
+              'Ortix sa com\'è la cartella, non la singola foto. I bollini su ogni foto chiedono la chiave API di Syncthing, sotto «Avanzate».',
+              'Ortix knows about the folder, not about each photo. Marks on single photos need the Syncthing API key, under “Advanced”.',
+            )
+          : t(
+              context,
+              'Con l\'app Ortix, aggiornata, qui vedi lo stato della cartella senza chiavi. In alternativa c\'è la chiave API di Syncthing, sotto «Avanzate».',
+              'With an up-to-date Ortix app you see the folder status here without any key. Otherwise there is the Syncthing API key, under “Advanced”.',
+            ),
+    ),
+    Align(
+      alignment: .centerStart,
+      child: TextButton(
+        onPressed: () => Navigator.maybeOf(context)?.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: SyncPage.keyRouteName),
+            builder: (context) => const SyncPage(keyOnly: true),
+          ),
+        ),
+        child: Text(t(context, 'Chiave API di Syncthing', 'Syncthing API key')),
+      ),
+    ),
+  ];
 
   Widget _heading(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.only(top: 24, bottom: 12),
