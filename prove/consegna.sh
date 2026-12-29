@@ -28,11 +28,12 @@ t=sorgenti-terze-parti
 unzip -q "$out/OrtixFoto-$prima-$t.zip" -d "$neutro/terze"
 mv "$neutro/terze/OrtixFoto-$prima-$t" "$neutro/terze/$n-$t"
 sed -i "s/OrtixFoto-$prima/$n/g" "$neutro/terze/$n-$t/LEGGIMI.txt"
+(cd "$neutro/terze/$n-$t" && sed -i "s/^[0-9a-f]*  LEGGIMI.txt$/$(sha256sum LEGGIMI.txt | cut -d' ' -f1)  LEGGIMI.txt/" SHA256SUMS && sha256sum -c --quiet SHA256SUMS)
 (cd "$neutro/terze" && zip -qrX "$neutro/out/$n-$t.zip" "$n-$t")
 codice=$(sed -n 's/^version: [^+]*+\(.*\)/\1/p' "$repo/pubspec.yaml")
 commit=$(git -C "$repo" rev-parse --short=8 HEAD)
 LC_ALL=it_IT.UTF-8 sed -e "1s/.*/Ortix Foto $v (it.ortix.foto, codice ${codice}02), versione modificata il $(date '+%-d %B %Y')./" \
-  -e "s/OrtixFoto-$prima/$n/g" -e "s/(commit [0-9a-f]\{8\})/(commit $commit)/" \
+  -e "s/OrtixFoto-$prima/$n/g" -e "s/codice dell'app (commit [0-9a-f]\{8\})/codice dell'app (commit $commit)/" \
   "$out/AVVISI-$prima.txt" > "$neutro/out/AVVISI-$v.txt"
 python3 -I "$repo/prove/controllo_percorsi.py" "$neutro"/out/*
 cp -n "$neutro"/out/* "$out/"

@@ -22,7 +22,7 @@ if ! mio >/dev/null; then
     if risorse; then
       for L in "${P[@]}"; do mkdir "$L" 2>/dev/null && { echo "$io" > "$L/chi"; echo $$ > "$L/pid"; preso=1; break; }; done
     fi
-    [ -n "$preso" ] || sleep 30
+    [ -n "$preso" ] || sleep 5
   done
 fi
 [ "$1" = --prendi ] && exit 0
