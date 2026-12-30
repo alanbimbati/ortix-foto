@@ -1,5 +1,19 @@
 # Ortix Foto
 
+## [0.3.0] - 2026-12-30
+
+### Cambiato
+
+- con Ortix 0.9.0 ogni album ha il suo stato, i suoi dispositivi e i suoi conflitti
+- «Condividi» su un album non cambia più la cartella che Ortix segue per Ortix Foto
+- titoli e frasi dello stato uguali alle altre app Ortix; la pagina si chiama «Sincronizzazione»
+- se Ortix manca, non risponde o è vecchio, un riquadro dice che cosa fare
+
+### Aggiunto
+
+- «Usa la cartella di Ortix», «Condividi» e «Smetti di condividere» per la cartella dell'app
+- elenco dei conflitti, copia e originale
+
 ## [0.2.0] - 2026-12-29
 
 ### Aggiunto

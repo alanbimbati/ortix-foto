@@ -3,50 +3,124 @@ import 'package:aves/ortix/sync.dart';
 import 'package:aves/ortix/testi.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lo stato della cartella secondo l'app Ortix.
-class const OrtixCard({super.key, required final OrtixStatus status}) extends StatelessWidget {
+/// «Apri Ortix».
+class const OpenOrtixButton({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: syncService.openOrtix,
+    child: Text(t(context, 'Apri Ortix', 'Open Ortix')),
+  );
+}
+
+/// Il riquadro per quando Ortix manca, tace o è vecchio.
+class const OrtixLackBox({super.key, required final OrtixLack lack}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .start,
+    spacing: 8,
+    children: [
+      Text(lack.text(parlaItaliano(context))),
+      if (lack != OrtixLack.missing) const OpenOrtixButton(),
+    ],
+  );
+}
+
+/// Dispositivi, conflitti e l'avviso, uguali per la cartella dell'app e per gli album.
+class const OrtixDetails({
+  super.key,
+  required final List<OrtixDevice> devices,
+  required final List<OrtixConflict> conflicts,
+  required final bool shared,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final italian = parlaItaliano(context);
+    final small = Theme.of(context).textTheme.bodySmall;
     return Column(
       crossAxisAlignment: .start,
       spacing: 8,
       children: [
-        Text(t(context, 'Cartella secondo Ortix', 'Folder according to Ortix'), style: theme.textTheme.titleLarge),
-        Text(status.explanation),
-        if (status.path case final path?) Text(path, style: theme.textTheme.bodySmall),
-        for (final device in status.devices)
+        for (final device in devices)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.devices),
             title: Text(device.name),
-            subtitle: Text(AlbumShare.deviceLabel(device, parlaItaliano(context))),
+            subtitle: Text(AlbumShare.deviceLabel(device, italian)),
           ),
-        if (status.conflicts > 0) Text(t(context, 'Conflitti da risolvere in Ortix: ${status.conflicts}', 'Conflicts to solve in Ortix: ${status.conflicts}')),
-        if (status.ignored > 0) Text(t(context, 'File che restano solo su questo telefono: ${status.ignored}', 'Files that stay on this phone only: ${status.ignored}')),
-        if (status.version != null && !status.available)
-          TextButton(onPressed: syncService.openOrtix, child: Text(t(context, 'Apri Ortix', 'Open Ortix')))
-        else if (status.version == null)
+        if (conflicts.isNotEmpty) ...[
+          Text(AlbumShare.conflictCount(conflicts.length, italian), style: Theme.of(context).textTheme.titleSmall),
+          for (final conflict in conflicts) Text('${conflict.copy} – ${conflict.original}', style: small),
+        ],
+        if (shared)
           Text(
-            t(
-              context,
-              'Per condividere gli album installa l\'app Ortix e abbina l\'altro dispositivo. Poi apri un album e tocca «Condividi album».',
-              'To share albums install the Ortix app and pair the other device. Then open an album and tap “Share album”.',
-            ),
-          )
-        else
+            t(context, 'Non è una copia di sicurezza: quello che elimini qui sparisce anche di là.', 'This is not a backup: what you delete here disappears there too.'),
+            style: small,
+          ),
+      ],
+    );
+  }
+}
+
+/// La richiesta a Ortix, con il testo comune se non si apre.
+Future<void> askOrtixOrTell(BuildContext context, OrtixRequest request, {String? path, String? title}) async {
+  if (await syncService.askOrtix(request, path: path, title: title) || !context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(OrtixLack.openFailed(parlaItaliano(context))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+        const OpenOrtixButton(),
+      ],
+    ),
+  );
+}
+
+/// La cartella dell'app secondo Ortix.
+class const OrtixCard({super.key, required final OrtixStatus status}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final italian = parlaItaliano(context);
+    final lack = OrtixLack.of(status, folders: false);
+    final path = status.path;
+    final shared = path != null && AlbumShare.stateOf(status.code) != AlbumState.notShared;
+    return Column(
+      crossAxisAlignment: .start,
+      spacing: 8,
+      children: [
+        Text(t(context, 'Sincronizzazione', 'Syncing'), style: theme.textTheme.titleLarge),
+        if (lack != null)
+          OrtixLackBox(lack: lack)
+        else ...[
+          Text(AlbumShare.title(status.code, italian), style: theme.textTheme.titleMedium),
+          // a volte la frase di Ortix è uguale al titolo
+          if (status.explanation != AlbumShare.title(status.code, italian)) Text(status.explanation),
+          if (path != null) Text(path, style: theme.textTheme.bodySmall),
+          OrtixDetails(devices: status.devices, conflicts: status.conflicts, shared: shared),
+          // il resto delle cartelle serve alla griglia: qui si dice solo che per vederle serve il contratto 2
+          if (status.contract == 1) const OrtixLackBox(lack: OrtixLack.old),
           Wrap(
             spacing: 8,
             children: [
               OutlinedButton(
-                onPressed: () => syncService.askOrtix(share: status.path != null),
-                child: Text(
-                  status.path == null ? t(context, 'Scegli la cartella in Ortix', 'Choose the folder in Ortix') : t(context, 'Condividi da Ortix', 'Share from Ortix'),
-                ),
+                onPressed: () => askOrtixOrTell(context, OrtixRequest.cartella, path: path),
+                child: Text(t(context, 'Usa la cartella di Ortix', 'Use the Ortix folder')),
               ),
-              TextButton(onPressed: syncService.openOrtix, child: Text(t(context, 'Apri Ortix', 'Open Ortix'))),
+              if (path != null)
+                OutlinedButton(
+                  onPressed: () => askOrtixOrTell(context, OrtixRequest.condividi),
+                  child: Text(t(context, 'Condividi', 'Share')),
+                ),
+              if (shared)
+                TextButton(
+                  onPressed: () => askOrtixOrTell(context, OrtixRequest.revoca),
+                  child: Text(t(context, 'Smetti di condividere', 'Stop sharing')),
+                ),
+              if (status.contract > 1) const OpenOrtixButton(),
             ],
           ),
+        ],
       ],
     );
   }

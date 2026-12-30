@@ -86,8 +86,11 @@ class SyncHandler(private val context: Context) : MethodChannel.MethodCallHandle
         "quadro" -> quadro()
         "conseguenze" -> conseguenze(call.argument<List<String>>("paths").orEmpty().map { File(it) }, call.argument<Boolean>("moving") ?: false, call.argument<String>("destination")?.let { File(it) })
         "centro" -> ortix.stato()
-        "centroCartella" -> ortix.chiedi(context as Activity, condividi = false, percorso = call.argument<String>("path"))
-        "centroCondividi" -> ortix.chiedi(context as Activity, condividi = true)
+        "centroAlbum" -> ortix.cartella(call.argument<String>("path")!!)
+        "centroChiedi" -> ortix.chiedi(
+            context as Activity, CartellaOrtix.Richiesta.valueOf(call.argument<String>("request")!!),
+            call.argument<String>("path"), call.argument<String>("title"),
+        )
         "centroApri" -> ortix.apri(context as Activity)
         "segno" -> withContext(Dispatchers.IO) { SegnoSyncthing.radice(File(call.argument<String>("path")!!))?.path }
         "ricontrolla" -> {

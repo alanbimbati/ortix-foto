@@ -54,7 +54,7 @@ class SyncTile extends SettingsTile {
   List<String> get settingKeys => [];
 
   @override
-  String title(BuildContext context) => t(context, 'Stato di Syncthing', 'Syncthing status');
+  String title(BuildContext context) => t(context, 'Sincronizzazione', 'Syncing');
 
   @override
   Widget build(BuildContext context) => SettingsSubPageTile(

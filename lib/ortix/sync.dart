@@ -75,34 +75,75 @@ class SyncOverview {
       devices = ((map['devices'] as List?) ?? []).map((v) => SyncDevice.fromMap(v as Map)).toList();
 }
 
-/// Quello che l'app Ortix sa della cartella assegnata a questa app. Non parla delle singole foto.
+/// Quello che sa l'app Ortix, secondo il contratto 2 (`stile-ortix/CONTRATTO-ORTIX-2.md`).
 class OrtixStatus {
-  final bool available;
-  final String code, explanation;
-  final String? path;
+  final bool installed, available;
 
-  /// Versione dell'app Ortix installata; null se non c'è.
-  final String? version;
-  final int conflicts, ignored;
+  /// 0 manca o non risponde, 1 fino alla 0.8.1, 2 con più cartelle.
+  final int contract;
+  final String code, explanation;
+
+  /// La cartella dell'app.
+  final String? path;
+  final int ignored;
+  final List<OrtixConflict> conflicts;
   final List<OrtixDevice> devices;
 
+  /// Le cartelle di cui Foto può sapere lo stato (contratto 2).
+  final List<OrtixFolder> folders;
+
   new fromMap(Map map)
-    : available = map['available'] as bool? ?? false,
+    : installed = map['installed'] as bool? ?? false,
+      available = map['available'] as bool? ?? false,
+      contract = map['contract'] as int? ?? 0,
       code = map['code'] as String? ?? '',
       explanation = map['explanation'] as String? ?? '',
       path = map['path'] as String?,
-      version = map['version'] as String?,
-      conflicts = map['conflicts'] as int? ?? 0,
       ignored = map['ignored'] as int? ?? 0,
-      devices = ((map['devices'] as List?) ?? []).map((v) => OrtixDevice.fromMap(v as Map)).toList();
+      conflicts = OrtixConflict.list(map['conflicts']),
+      devices = OrtixDevice.list(map['devices']),
+      folders = ((map['folders'] as List?) ?? []).map((v) => OrtixFolder.fromMap(v as Map)).toList();
+}
+
+class OrtixFolder {
+  final String path, code, explanation;
+  final bool shared, assigned;
+  final List<OrtixConflict> conflicts;
+  final List<OrtixDevice> devices;
+
+  new fromMap(Map map)
+    : path = map['path'] as String,
+      code = map['code'] as String? ?? '',
+      explanation = map['explanation'] as String? ?? '',
+      shared = map['shared'] as bool? ?? false,
+      assigned = map['assigned'] as bool? ?? false,
+      conflicts = OrtixConflict.list(map['conflictList']),
+      devices = OrtixDevice.list(map['devices']);
 }
 
 class OrtixDevice {
   final String name;
   final bool connected, updated;
 
-  new fromMap(Map map) : name = map['name'] as String, connected = map['connected'] as bool? ?? false, updated = map['updated'] as bool? ?? false;
+  new fromMap(Map map)
+    : name = map['name'] as String,
+      connected = map['connected'] as bool? ?? false,
+      updated = map['updated'] as bool? ?? false;
+
+  static List<OrtixDevice> list(Object? value) => ((value as List?) ?? []).map((v) => OrtixDevice.fromMap(v as Map)).toList();
 }
+
+/// Percorsi relativi alla cartella.
+class OrtixConflict {
+  final String copy, original;
+
+  new fromMap(Map map) : copy = map['copy'] as String? ?? '', original = map['original'] as String? ?? '';
+
+  static List<OrtixConflict> list(Object? value) => ((value as List?) ?? []).map((v) => OrtixConflict.fromMap(v as Map)).toList();
+}
+
+/// Le richieste che aprono una schermata di Ortix; i nomi sono quelli della parte Android.
+enum OrtixRequest { cartella, condividi, revoca, album }
 
 class const SyncLinkResult({
   required final bool ok,
@@ -213,9 +254,28 @@ class SyncService with ChangeNotifier, WidgetsBindingObserver {
     return null;
   }
 
-  /// Apre in Ortix la scelta di con chi condividere la sua cartella ([share]), oppure la conferma
-  /// della cartella, proponendo [path]: lì si scelgono anche i dispositivi.
-  Future<bool> askOrtix({required bool share, String? path}) async => await _invoke(share ? 'centroCondividi' : 'centroCartella', {'path': path}) as bool? ?? false;
+  /// La cartella di un album secondo Ortix, con dispositivi e conflitti; null se non la fa vedere.
+  Future<OrtixFolder?> ortixFolder(String path) async {
+    _listen();
+    try {
+      final result = await _invoke('centroAlbum', {'path': path}) as Map?;
+      return result == null ? null : OrtixFolder.fromMap(result);
+    } on PlatformException catch (e) {
+      debugPrint('ortix folder failed with code=${e.code}');
+    } on MissingPluginException {
+      // nelle prove senza Android
+    }
+    return null;
+  }
+
+  Future<bool> askOrtix(OrtixRequest request, {String? path, String? title}) async {
+    try {
+      return await _invoke('centroChiedi', {'request': request.name.toUpperCase(), 'path': path, 'title': title}) as bool? ?? false;
+    } on PlatformException catch (e) {
+      debugPrint('ortix request failed with code=${e.code}');
+      return false;
+    }
+  }
 
   Future<bool> openOrtix() async => await _invoke('centroApri') as bool? ?? false;
 

@@ -2,7 +2,7 @@ name: aves
 description: Ortix Foto, galleria leggera derivata da Aves (BSD-3-Clause, Thibault Deckers).
 publish_to: none
 
-version: 0.2.0+5
+version: 0.3.0+6
 
 environment:
   flutter: 3.50.3
